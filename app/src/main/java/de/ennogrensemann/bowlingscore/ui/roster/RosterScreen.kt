@@ -28,8 +28,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -44,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.ennogrensemann.bowlingscore.data.preferences.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,20 +116,20 @@ fun RosterScreen(
                             fontWeight = FontWeight.Bold
                         )
                         val modes = listOf(
-                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.SYSTEM to "System",
-                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.LIGHT to "Hell",
-                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.DARK to "Dunkel"
+                            ThemeMode.SYSTEM to "System",
+                            ThemeMode.LIGHT to "Hell",
+                            ThemeMode.DARK to "Dunkel"
                         )
-                        androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+                        SingleChoiceSegmentedButtonRow(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             modes.forEachIndexed { index, (mode, label) ->
-                                androidx.compose.material3.SegmentedButton(
+                                SegmentedButton(
                                     selected = state.settings.themeMode == mode,
                                     onClick = {
                                         viewModel.updateAppearance(mode, state.settings.useDynamicColor)
                                     },
-                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(
+                                    shape = SegmentedButtonDefaults.itemShape(
                                         index = index,
                                         count = modes.size
                                     ),
@@ -149,7 +154,7 @@ fun RosterScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            androidx.compose.material3.Switch(
+                            Switch(
                                 checked = state.settings.useDynamicColor,
                                 onCheckedChange = { enabled ->
                                     viewModel.updateAppearance(state.settings.themeMode, enabled)
