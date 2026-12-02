@@ -349,8 +349,9 @@ private fun RoundEntryContent(
     ) {
         item {
             ElevatedCard(
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.elevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
             ) {
                 Row(
@@ -403,8 +404,9 @@ private fun RoundEntryContent(
         if (opponentAbsent) {
             item {
                 ElevatedCard(
+                    elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     )
                 ) {
                     Text(
