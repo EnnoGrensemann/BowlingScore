@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ElevatedCard
@@ -150,8 +151,8 @@ private fun TeamOverviewCard(state: StatsUiState) {
                 StatMetric("S / U / N", "${state.wins} / ${state.draws} / ${state.losses}")
                 StatMetric("Punkte", "${state.totalPointsFor} : ${state.totalPointsAgainst}")
                 StatMetric(
-                    "Ø Pins/Tag",
-                    String.format(Locale.GERMANY, "%.0f", state.avgTeamMatchPins)
+                    "Ø Pins/Spiel",
+                    String.format(Locale.GERMANY, "%.1f", state.avgTeamGamePins)
                 )
             }
         }
@@ -177,7 +178,9 @@ private fun StatMetric(label: String, value: String) {
 
 @Composable
 private fun TeamTrendChartCard(points: List<TeamTrendPoint>) {
-    val barColor = MaterialTheme.colorScheme.primary
+    val r1Color = MaterialTheme.colorScheme.primary
+    val r2Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    val r3Color = MaterialTheme.colorScheme.tertiary
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -190,16 +193,20 @@ private fun TeamTrendChartCard(points: List<TeamTrendPoint>) {
             Spacer(modifier = Modifier.height(14.dp))
 
             val maxVal = (points.maxOfOrNull { it.ownTotalPins } ?: 1).coerceAtLeast(1)
+            val maxBarHeight = 110f
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp),
+                    .height(165.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 points.forEachIndexed { idx, pt ->
-                    val fraction = (pt.ownTotalPins.toFloat() / maxVal.toFloat()).coerceIn(0.08f, 1f)
+                    val h1 = (pt.round1Pins.toFloat() / maxVal) * maxBarHeight
+                    val h2 = (pt.round2Pins.toFloat() / maxVal) * maxBarHeight
+                    val h3 = (pt.round3Pins.toFloat() / maxVal) * maxBarHeight
+
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -209,17 +216,41 @@ private fun TeamTrendChartCard(points: List<TeamTrendPoint>) {
                             text = pt.ownTotalPins.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = barColor,
+                            color = r1Color,
                             maxLines = 1
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth(0.65f)
-                                .height((105f * fraction).dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(barColor)
-                        )
+                                .fillMaxWidth(0.68f)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            if (pt.round3Pins > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(h3.coerceAtLeast(3f).dp)
+                                        .background(r3Color)
+                                )
+                            }
+                            if (pt.round2Pins > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(h2.coerceAtLeast(3f).dp)
+                                        .background(r2Color)
+                                )
+                            }
+                            if (pt.round1Pins > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(h1.coerceAtLeast(3f).dp)
+                                        .background(r1Color)
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "#${idx + 1}",
@@ -229,7 +260,35 @@ private fun TeamTrendChartCard(points: List<TeamTrendPoint>) {
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                LegendDot(r1Color, "1. Spiel")
+                LegendDot(r2Color, "2. Spiel")
+                LegendDot(r3Color, "3. Spiel")
+            }
         }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(
+            modifier = Modifier
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(color)
+                .height(10.dp)
+                .width(10.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

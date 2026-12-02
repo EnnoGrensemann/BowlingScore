@@ -24,6 +24,9 @@ data class PlayerStatsUi(
 
 data class TeamTrendPoint(
     val label: String,
+    val round1Pins: Int,
+    val round2Pins: Int,
+    val round3Pins: Int,
     val ownTotalPins: Int,
     val oppTotalPins: Int
 )
@@ -37,7 +40,7 @@ data class StatsUiState(
     val losses: Int = 0,
     val totalPointsFor: Int = 0,
     val totalPointsAgainst: Int = 0,
-    val avgTeamMatchPins: Double = 0.0,
+    val avgTeamGamePins: Double = 0.0,
     val trendPoints: List<TeamTrendPoint> = emptyList(),
     val playerStats: List<PlayerStatsUi> = emptyList()
 )
@@ -72,7 +75,8 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
             var losses = 0
             var ptsFor = 0
             var ptsAgainst = 0
-            var teamPinsSum = 0
+            var teamGamePinsSum = 0
+            var evaluatedGamesCount = 0
             var evaluatedMatches = 0
 
             val trend = mutableListOf<TeamTrendPoint>()
@@ -99,7 +103,10 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                     evaluatedMatches++
                     ptsFor += calc.ownTotalPoints
                     ptsAgainst += calc.oppTotalPoints
-                    teamPinsSum += calc.ownTotalPins
+                    calc.rounds.filter { it.isEvaluated }.forEach { r ->
+                        teamGamePinsSum += r.ownPins
+                        evaluatedGamesCount++
+                    }
                     when {
                         calc.ownTotalPoints > calc.oppTotalPoints -> wins++
                         calc.ownTotalPoints < calc.oppTotalPoints -> losses++
@@ -107,6 +114,9 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                     }
                     trend += TeamTrendPoint(
                         label = match.matchDay.opponentTeam.take(8),
+                        round1Pins = calc.rounds[0].ownPins,
+                        round2Pins = calc.rounds[1].ownPins,
+                        round3Pins = calc.rounds[2].ownPins,
                         ownTotalPins = calc.ownTotalPins,
                         oppTotalPins = calc.oppTotalPins
                     )
@@ -149,7 +159,7 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                 losses = losses,
                 totalPointsFor = ptsFor,
                 totalPointsAgainst = ptsAgainst,
-                avgTeamMatchPins = if (evaluatedMatches > 0) teamPinsSum.toDouble() / evaluatedMatches else 0.0,
+                avgTeamGamePins = if (evaluatedGamesCount > 0) teamGamePinsSum.toDouble() / evaluatedGamesCount else 0.0,
                 trendPoints = trend.takeLast(12),
                 playerStats = leaderboard
             )
