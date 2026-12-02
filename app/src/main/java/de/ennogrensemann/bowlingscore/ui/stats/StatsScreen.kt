@@ -95,37 +95,36 @@ fun StatsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                return@Column
-            }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item {
+                        TeamOverviewCard(state)
+                    }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-            item {
-                TeamOverviewCard(state)
-            }
+                    if (state.trendPoints.size >= 2) {
+                        item {
+                            TeamTrendChartCard(state.trendPoints)
+                        }
+                    }
 
-            if (state.trendPoints.size >= 2) {
-                item {
-                    TeamTrendChartCard(state.trendPoints)
+                    item {
+                        Text(
+                            text = "Spieler-Bestenliste",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+
+                    items(state.playerStats, key = { it.name }) { player ->
+                        PlayerStatCard(player)
+                    }
                 }
             }
-
-            item {
-                Text(
-                    text = "Spieler-Bestenliste",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            items(state.playerStats, key = { it.name }) { player ->
-                PlayerStatCard(player)
-            }
-        }
         }
     }
 }
