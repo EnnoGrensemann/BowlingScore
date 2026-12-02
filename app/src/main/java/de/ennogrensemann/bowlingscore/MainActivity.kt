@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             DisposableEffect(isDark) {
-                enableEdgeToEdge(
+                this@MainActivity.enableEdgeToEdge(
                     statusBarStyle = if (isDark) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {

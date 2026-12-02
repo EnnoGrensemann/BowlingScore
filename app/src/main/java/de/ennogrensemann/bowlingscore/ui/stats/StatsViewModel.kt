@@ -62,32 +62,31 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
         }
 
         if (matches.isEmpty()) {
-            return@combine StatsUiState(
+            StatsUiState(
                 selectedSeason = season,
                 availableSeasons = seasons
             )
-        }
+        } else {
+            var wins = 0
+            var draws = 0
+            var losses = 0
+            var ptsFor = 0
+            var ptsAgainst = 0
+            var teamPinsSum = 0
+            var evaluatedMatches = 0
 
-        var wins = 0
-        var draws = 0
-        var losses = 0
-        var ptsFor = 0
-        var ptsAgainst = 0
-        var teamPinsSum = 0
-        var evaluatedMatches = 0
+            val trend = mutableListOf<TeamTrendPoint>()
 
-        val trend = mutableListOf<TeamTrendPoint>()
+            data class MutablePlayerAcc(
+                var games: Int = 0,
+                var pinsSum: Int = 0,
+                var highGame: Int = 0,
+                var bestSeries: Int = 0,
+                var dropped: Int = 0
+            )
+            val playerMap = mutableMapOf<String, MutablePlayerAcc>()
 
-        data class MutablePlayerAcc(
-            var games: Int = 0,
-            var pinsSum: Int = 0,
-            var highGame: Int = 0,
-            var bestSeries: Int = 0,
-            var dropped: Int = 0
-        )
-        val playerMap = mutableMapOf<String, MutablePlayerAcc>()
-
-        matches.sortedBy { it.matchDay.dateMillis }.forEach { match ->
+            matches.sortedBy { it.matchDay.dateMillis }.forEach { match ->
                 val own = match.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
                 val opp = match.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
                 val calc = BowlingCalculator.calculateMatch(
@@ -141,10 +140,10 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                 )
             }.sortedByDescending { it.averagePins }
 
-        StatsUiState(
-            selectedSeason = season,
-            availableSeasons = seasons,
-            totalMatches = evaluatedMatches,
+            StatsUiState(
+                selectedSeason = season,
+                availableSeasons = seasons,
+                totalMatches = evaluatedMatches,
                 wins = wins,
                 draws = draws,
                 losses = losses,
@@ -155,6 +154,7 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                 playerStats = leaderboard
             )
         }
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

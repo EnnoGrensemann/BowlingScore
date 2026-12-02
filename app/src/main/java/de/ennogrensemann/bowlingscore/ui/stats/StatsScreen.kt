@@ -50,10 +50,10 @@ fun StatsScreen(
 
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                windowInsets = WindowInsets(0),
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = { Text("Statistik & Auswertung", fontWeight = FontWeight.Bold) }
             )
         }
