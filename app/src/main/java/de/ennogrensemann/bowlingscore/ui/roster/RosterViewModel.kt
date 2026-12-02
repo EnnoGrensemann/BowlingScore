@@ -76,9 +76,34 @@ class RosterViewModel(
                 defaultLeagueClass = settings.leagueClass
             )
             importMessage.value = if (count > 0) {
-                "$count Spieltag(e) erfolgreich importiert."
+                "$count Spieltag(e) aus CSV importiert."
             } else {
                 "Keine gültigen Spieltage in der CSV-Datei gefunden."
+            }
+        }
+    }
+
+    fun exportCsv(onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            val csv = repository.exportToGoogleSheetCsv()
+            onReady(csv)
+        }
+    }
+
+    fun exportBackupJson(onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            val json = repository.exportFullBackupJson()
+            onReady(json)
+        }
+    }
+
+    fun importBackupJson(jsonText: String) {
+        viewModelScope.launch {
+            val count = runCatching { repository.importFullBackupJson(jsonText) }.getOrElse { -1 }
+            importMessage.value = when {
+                count > 0 -> "$count Spieltag(e) aus Backup wiederhergestellt."
+                count == 0 -> "Backup enthielt keine Spieltage (Kader wurde aktualisiert)."
+                else -> "Fehler beim Lesen der Backup-Datei."
             }
         }
     }

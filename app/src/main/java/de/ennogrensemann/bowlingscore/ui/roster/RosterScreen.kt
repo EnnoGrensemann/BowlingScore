@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -64,13 +66,44 @@ fun RosterScreen(
     var leagueClass by remember(state.settings.leagueClass) { mutableStateOf(state.settings.leagueClass) }
     var newPlayerName by remember { mutableStateOf("") }
 
-    val csvLauncher = rememberLauncherForActivityResult(
+    val csvImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             if (content != null) {
                 viewModel.importCsv(content)
+            }
+        }
+    }
+
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportCsv { csv ->
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(csv) }
+            }
+        }
+    }
+
+    val jsonExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackupJson { json ->
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+            }
+        }
+    }
+
+    val jsonImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            if (content != null) {
+                viewModel.importBackupJson(content)
             }
         }
     }
@@ -204,24 +237,74 @@ fun RosterScreen(
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Google Sheet CSV-Import",
+                            text = "Export & Import (Google Sheets / Backup)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Exportiere dein Google Sheet (Tab „Spiele“) als CSV und importiere alle bisherigen Spieltage direkt in die App.",
+                            text = "Exportiere alle Spieltage als CSV für Google Sheets/Excel (inkl. Streichergebnissen & Punkten) oder erstelle ein vollständiges App-Backup.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.exportCsv { csv ->
+                                        de.ennogrensemann.bowlingscore.export.SpielberichtExporter.shareCsv(context, csv)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("CSV teilen", maxLines = 1)
+                            }
+                            FilledTonalButton(
+                                onClick = { csvExportLauncher.launch("BowlingScore_Export.csv") },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("CSV speichern", maxLines = 1)
+                            }
+                        }
+
                         FilledTonalButton(
-                            onClick = { csvLauncher.launch(arrayOf("text/*", "text/csv", "application/csv")) }
+                            onClick = { csvImportLauncher.launch(arrayOf("text/*", "text/csv", "application/csv")) },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.UploadFile, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("CSV-Datei importieren")
+                            Text("Google Sheet CSV importieren")
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = { jsonExportLauncher.launch("BowlingScore_Backup.json") },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Backup (.json)", maxLines = 1)
+                            }
+                            FilledTonalButton(
+                                onClick = { jsonImportLauncher.launch(arrayOf("application/json", "text/*")) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.UploadFile, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Backup laden", maxLines = 1)
+                            }
                         }
                     }
                 }

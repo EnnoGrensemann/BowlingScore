@@ -111,6 +111,9 @@ class BowlingRepository(private val dao: BowlingDao) {
             }.getOrNull() ?: System.currentTimeMillis()
 
             val lane = col("Bahn").toIntOrNull() ?: 1
+            val opponentAbsent = col("Gegner_Nicht_Angetreten").equals("true", ignoreCase = true) ||
+                col("Gegner_Nicht_Angetreten") == "1" ||
+                col("Gegner_Nicht_Angetreten").equals("ja", ignoreCase = true)
 
             val matchId = dao.insertMatchDay(
                 MatchDayEntity(
@@ -118,7 +121,8 @@ class BowlingRepository(private val dao: BowlingDao) {
                     opponentTeam = opponent,
                     lane = lane,
                     ownTeamName = defaultOwnTeamName.ifBlank { "Unser Team" },
-                    leagueClass = defaultLeagueClass
+                    leagueClass = defaultLeagueClass,
+                    opponentAbsent = opponentAbsent
                 )
             )
 
@@ -148,5 +152,197 @@ class BowlingRepository(private val dao: BowlingDao) {
             importedCount++
         }
         return importedCount
+    }
+
+    suspend fun exportToGoogleSheetCsv(): String {
+        val matches = dao.getAllMatchesWithScores()
+        val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY)
+
+        fun csvCell(value: Any?): String {
+            val str = value?.toString() ?: ""
+            return if (str.contains(',') || str.contains('"') || str.contains('\n')) {
+                "\"${str.replace("\"", "\"\"")}\""
+            } else {
+                str
+            }
+        }
+
+        val header = listOf(
+            "ID", "Datum", "Gegnerteam", "Bahn",
+            "Spieler1_Name", "Spieler1_Runde1", "Spieler1_Runde2", "Spieler1_Runde3",
+            "Spieler2_Name", "Spieler2_Runde1", "Spieler2_Runde2", "Spieler2_Runde3",
+            "Spieler3_Name", "Spieler3_Runde1", "Spieler3_Runde2", "Spieler3_Runde3",
+            "Spieler4_Name", "Spieler4_Runde1", "Spieler4_Runde2", "Spieler4_Runde3",
+            "Spieler5_Name", "Spieler5_Runde1", "Spieler5_Runde2", "Spieler5_Runde3",
+            "Gegner1_Runde1", "Gegner1_Runde2", "Gegner1_Runde3",
+            "Gegner2_Runde1", "Gegner2_Runde2", "Gegner2_Runde3",
+            "Gegner3_Runde1", "Gegner3_Runde2", "Gegner3_Runde3",
+            "Gegner4_Runde1", "Gegner4_Runde2", "Gegner4_Runde3",
+            "Gegner5_Runde1", "Gegner5_Runde2", "Gegner5_Runde3",
+            "Summe_Spieler1", "Summe_Spieler2", "Summe_Spieler3", "Summe_Spieler4", "Summe_Spieler5",
+            "Summe_Gegner1", "Summe_Gegner2", "Summe_Gegner3", "Summe_Gegner4", "Summe_Gegner5",
+            "Streich_Runde1", "Summe_Runde1", "Streich_Runde2", "Summe_Runde2", "Streich_Runde3", "Summe_Runde3",
+            "Streich_Gegner_Runde1", "Summe_Gegner_Runde1",
+            "Streich_Gegner_Runde2", "Summe_Gegner_Runde2",
+            "Streich_Gegner_Runde3", "Summe_Gegner_Runde3",
+            "Summe_Gesamt", "Summe_Gegner_Gesamt",
+            "Gegner_Nicht_Angetreten", "Punkte_Team", "Punkte_Gegner"
+        )
+
+        return buildString {
+            appendLine(header.joinToString(","))
+            matches.forEach { m ->
+                val own = m.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
+                val opp = m.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
+                val calc = de.ennogrensemann.bowlingscore.domain.BowlingCalculator.calculateMatch(
+                    ownPlayers = own.map {
+                        de.ennogrensemann.bowlingscore.domain.PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3)
+                    },
+                    oppPlayers = opp.map {
+                        de.ennogrensemann.bowlingscore.domain.PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3)
+                    },
+                    opponentAbsent = m.matchDay.opponentAbsent
+                )
+
+                val row = mutableListOf<Any?>(
+                    m.matchDay.id,
+                    dateFormat.format(java.util.Date(m.matchDay.dateMillis)),
+                    m.matchDay.opponentTeam,
+                    m.matchDay.lane
+                )
+                for (slot in 1..5) {
+                    val p = own.find { it.slotIndex == slot }
+                    row += p?.playerName ?: ""
+                    row += p?.round1 ?: ""
+                    row += p?.round2 ?: ""
+                    row += p?.round3 ?: ""
+                }
+                for (slot in 1..5) {
+                    val p = opp.find { it.slotIndex == slot }
+                    row += p?.round1 ?: ""
+                    row += p?.round2 ?: ""
+                    row += p?.round3 ?: ""
+                }
+                for (slot in 1..5) {
+                    val p = own.find { it.slotIndex == slot }
+                    row += (p?.round1 ?: 0) + (p?.round2 ?: 0) + (p?.round3 ?: 0)
+                }
+                for (slot in 1..5) {
+                    val p = opp.find { it.slotIndex == slot }
+                    row += (p?.round1 ?: 0) + (p?.round2 ?: 0) + (p?.round3 ?: 0)
+                }
+                calc.rounds.forEach { r ->
+                    row += r.ownDroppedScore
+                    row += r.ownPins
+                }
+                calc.rounds.forEach { r ->
+                    row += r.oppDroppedScore
+                    row += r.oppPins
+                }
+                row += calc.ownTotalPins
+                row += calc.oppTotalPins
+                row += if (m.matchDay.opponentAbsent) "Ja" else "Nein"
+                row += calc.ownTotalPoints
+                row += calc.oppTotalPoints
+
+                appendLine(row.joinToString(",") { csvCell(it) })
+            }
+        }
+    }
+
+    suspend fun exportFullBackupJson(): String {
+        val matches = dao.getAllMatchesWithScores()
+        val players = dao.getAllPlayers()
+        val root = org.json.JSONObject()
+        root.put("version", 1)
+        root.put("exportedAt", System.currentTimeMillis())
+
+        val playersArr = org.json.JSONArray()
+        players.forEach { p ->
+            playersArr.put(org.json.JSONObject().apply {
+                put("name", p.name)
+                put("isActive", p.isActive)
+            })
+        }
+        root.put("players", playersArr)
+
+        val matchesArr = org.json.JSONArray()
+        matches.forEach { m ->
+            val mObj = org.json.JSONObject().apply {
+                put("dateMillis", m.matchDay.dateMillis)
+                put("opponentTeam", m.matchDay.opponentTeam)
+                put("lane", m.matchDay.lane)
+                put("ownTeamName", m.matchDay.ownTeamName)
+                put("leagueClass", m.matchDay.leagueClass)
+                put("opponentAbsent", m.matchDay.opponentAbsent)
+            }
+            val scoresArr = org.json.JSONArray()
+            m.scores.forEach { s ->
+                scoresArr.put(org.json.JSONObject().apply {
+                    put("isOpponent", s.isOpponent)
+                    put("slotIndex", s.slotIndex)
+                    put("playerName", s.playerName)
+                    put("isSecondTeamSub", s.isSecondTeamSub)
+                    if (s.round1 != null) put("round1", s.round1)
+                    if (s.round2 != null) put("round2", s.round2)
+                    if (s.round3 != null) put("round3", s.round3)
+                })
+            }
+            mObj.put("scores", scoresArr)
+            matchesArr.put(mObj)
+        }
+        root.put("matches", matchesArr)
+        return root.toString(2)
+    }
+
+    suspend fun importFullBackupJson(jsonText: String): Int {
+        val root = org.json.JSONObject(jsonText)
+        val playersArr = root.optJSONArray("players")
+        if (playersArr != null) {
+            val players = (0 until playersArr.length()).mapNotNull { i ->
+                val obj = playersArr.optJSONObject(i) ?: return@mapNotNull null
+                val name = obj.optString("name").trim()
+                if (name.isEmpty()) null else PlayerEntity(name = name, isActive = obj.optBoolean("isActive", true))
+            }
+            dao.insertPlayers(players)
+        }
+
+        val matchesArr = root.optJSONArray("matches") ?: return 0
+        var imported = 0
+        for (i in 0 until matchesArr.length()) {
+            val mObj = matchesArr.optJSONObject(i) ?: continue
+            val opponent = mObj.optString("opponentTeam").trim()
+            if (opponent.isEmpty()) continue
+
+            val matchId = dao.insertMatchDay(
+                MatchDayEntity(
+                    dateMillis = mObj.optLong("dateMillis", System.currentTimeMillis()),
+                    opponentTeam = opponent,
+                    lane = mObj.optInt("lane", 1),
+                    ownTeamName = mObj.optString("ownTeamName", "Unser Team"),
+                    leagueClass = mObj.optString("leagueClass", ""),
+                    opponentAbsent = mObj.optBoolean("opponentAbsent", false)
+                )
+            )
+            val scoresArr = mObj.optJSONArray("scores")
+            if (scoresArr != null) {
+                val scores = (0 until scoresArr.length()).mapNotNull { j ->
+                    val sObj = scoresArr.optJSONObject(j) ?: return@mapNotNull null
+                    PlayerScoreEntity(
+                        matchDayId = matchId,
+                        isOpponent = sObj.optBoolean("isOpponent", false),
+                        slotIndex = sObj.optInt("slotIndex", 1),
+                        playerName = sObj.optString("playerName", ""),
+                        isSecondTeamSub = sObj.optBoolean("isSecondTeamSub", false),
+                        round1 = if (sObj.has("round1")) sObj.optInt("round1") else null,
+                        round2 = if (sObj.has("round2")) sObj.optInt("round2") else null,
+                        round3 = if (sObj.has("round3")) sObj.optInt("round3") else null
+                    )
+                }
+                dao.insertScores(scores)
+            }
+            imported++
+        }
+        return imported
     }
 }

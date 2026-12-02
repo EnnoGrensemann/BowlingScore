@@ -30,6 +30,13 @@ interface BowlingDao {
     fun observeAllMatchesWithScores(): Flow<List<MatchDayWithScores>>
 
     @Transaction
+    @Query("SELECT * FROM match_days ORDER BY dateMillis DESC, id DESC")
+    suspend fun getAllMatchesWithScores(): List<MatchDayWithScores>
+
+    @Query("SELECT * FROM players ORDER BY name ASC")
+    suspend fun getAllPlayers(): List<PlayerEntity>
+
+    @Transaction
     @Query("SELECT * FROM match_days WHERE id = :matchId")
     fun observeMatchWithScores(matchId: Long): Flow<MatchDayWithScores?>
 

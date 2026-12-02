@@ -86,6 +86,24 @@ object SpielberichtExporter {
         context.startActivity(Intent.createChooser(intent, "PDF-Spielbericht teilen"))
     }
 
+    fun shareCsv(context: Context, csvContent: String) {
+        val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val dateStr = dateFormatter.format(Date())
+        val file = File(reportsDir, "BowlingScore_Export_$dateStr.csv")
+        file.writeText(csvContent, Charsets.UTF_8)
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "CSV für Google Sheets teilen"))
+    }
+
     private fun generatePdf(context: Context, match: MatchDayWithScores): File {
         val (own, opp, calc) = calculateForMatch(match)
         val document = PdfDocument()
