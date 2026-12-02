@@ -14,12 +14,13 @@ class SeasonUtilsTest {
     }
 
     @Test
-    fun `seasonKeyForDate maps September to August correctly`() {
+    fun `seasonKeyForDate maps July to June correctly`() {
+        assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2025, 7, 1)))
         assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2025, 9, 9)))
         assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2026, 1, 13)))
-        assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2026, 5, 20)))
-        assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2026, 8, 24)))
-        assertEquals("2026/27", SeasonUtils.seasonKeyForDate(dateMillis(2026, 9, 10)))
+        assertEquals("2025/26", SeasonUtils.seasonKeyForDate(dateMillis(2026, 6, 30)))
+        assertEquals("2026/27", SeasonUtils.seasonKeyForDate(dateMillis(2026, 7, 1)))
+        assertEquals("2026/27", SeasonUtils.seasonKeyForDate(dateMillis(2026, 8, 24)))
         assertEquals("2026/27", SeasonUtils.seasonKeyForDate(dateMillis(2026, 10, 25)))
     }
 }

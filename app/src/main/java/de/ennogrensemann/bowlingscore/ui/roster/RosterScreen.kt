@@ -356,7 +356,7 @@ fun RosterScreen(
 
                     item {
                         Text(
-                            text = "Spielklasse je Saison (Sept–Mai)",
+                            text = "Spielklasse je Saison (Juli–Juni)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
