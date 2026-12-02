@@ -1,6 +1,7 @@
 package de.ennogrensemann.bowlingscore.ui.matchdetail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -321,6 +328,7 @@ private fun LiveScoreboardBanner(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RoundEntryContent(
     roundNumber: Int,
@@ -333,6 +341,9 @@ private fun RoundEntryContent(
     onScoreChange: (PlayerScoreEntity, Int?) -> Unit
 ) {
     LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -350,7 +361,7 @@ private fun RoundEntryContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Runde $roundNumber (ohne Streichergebnis)",
+                        text = "Runde $roundNumber",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -433,6 +444,7 @@ private fun RoundEntryContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlayerRoundInputCard(
     label: String,
@@ -441,15 +453,21 @@ private fun PlayerRoundInputCard(
     onValueChange: (Int?) -> Unit
 ) {
     var text by remember(value) { mutableStateOf(value?.toString() ?: "") }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
 
     ElevatedCard(
+        elevation = CardDefaults.elevatedCardElevation(
+            defaultElevation = if (isDropped) 0.dp else 2.dp
+        ),
         colors = CardDefaults.elevatedCardColors(
             containerColor = if (isDropped) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
             } else {
                 MaterialTheme.colorScheme.surface
             }
-        )
+        ),
+        modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)
     ) {
         Row(
             modifier = Modifier
@@ -481,16 +499,6 @@ private fun PlayerRoundInputCard(
                 }
             }
 
-            FilledTonalIconButton(
-                onClick = {
-                    val next = ((value ?: 0) - 1).coerceAtLeast(0)
-                    text = next.toString()
-                    onValueChange(next)
-                }
-            ) {
-                Icon(Icons.Default.Remove, contentDescription = "Minus 1")
-            }
-
             OutlinedTextField(
                 value = text,
                 onValueChange = { raw ->
@@ -510,19 +518,15 @@ private fun PlayerRoundInputCard(
                     textDecoration = if (isDropped) TextDecoration.LineThrough else TextDecoration.None
                 ),
                 modifier = Modifier
-                    .width(84.dp)
-                    .padding(horizontal = 6.dp)
+                    .width(96.dp)
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused) {
+                            scope.launch {
+                                bringIntoViewRequester.bringIntoView()
+                            }
+                        }
+                    }
             )
-
-            FilledTonalIconButton(
-                onClick = {
-                    val next = ((value ?: 0) + 1).coerceAtMost(300)
-                    text = next.toString()
-                    onValueChange(next)
-                }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Plus 1")
-            }
         }
     }
 }

@@ -86,10 +86,12 @@ object SpielberichtExporter {
         context.startActivity(Intent.createChooser(intent, "PDF-Spielbericht teilen"))
     }
 
+    private val fileTimestampFormatter = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.GERMANY)
+
     fun shareCsv(context: Context, csvContent: String) {
         val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
-        val dateStr = dateFormatter.format(Date())
-        val file = File(reportsDir, "BowlingScore_Export_$dateStr.csv")
+        val ts = fileTimestampFormatter.format(Date())
+        val file = File(reportsDir, "BowlingScore_Export_$ts.csv")
         file.writeText(csvContent, Charsets.UTF_8)
         val uri = FileProvider.getUriForFile(
             context,

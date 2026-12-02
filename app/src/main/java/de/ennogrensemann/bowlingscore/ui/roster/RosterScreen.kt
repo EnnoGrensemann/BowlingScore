@@ -91,6 +91,7 @@ fun RosterScreen(
         activeCategory = null
     }
 
+    val fileTimestampFormat = remember { java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.GERMANY) }
     var teamName by remember(state.settings.ownTeamName) { mutableStateOf(state.settings.ownTeamName) }
     var defaultLeagueClass by remember(state.settings.leagueClass) { mutableStateOf(state.settings.leagueClass) }
     var newPlayerName by remember { mutableStateOf("") }
@@ -499,7 +500,10 @@ fun RosterScreen(
                                         Text("CSV teilen", maxLines = 1)
                                     }
                                     FilledTonalButton(
-                                        onClick = { csvExportLauncher.launch("BowlingScore_Export.csv") },
+                                        onClick = {
+                                            val ts = fileTimestampFormat.format(java.util.Date())
+                                            csvExportLauncher.launch("BowlingScore_Export_$ts.csv")
+                                        },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.Download, contentDescription = null)
@@ -540,7 +544,10 @@ fun RosterScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     FilledTonalButton(
-                                        onClick = { jsonExportLauncher.launch("BowlingScore_Backup.json") },
+                                        onClick = {
+                                            val ts = fileTimestampFormat.format(java.util.Date())
+                                            jsonExportLauncher.launch("BowlingScore_Backup_$ts.json")
+                                        },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.Download, contentDescription = null)

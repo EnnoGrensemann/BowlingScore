@@ -59,11 +59,7 @@ fun CreateMatchDialog(
     var lane by remember { mutableIntStateOf(1) }
 
     val selectedPlayers = remember {
-        mutableStateListOf<String>().apply {
-            repeat(5) { idx ->
-                add(rosterPlayers.getOrNull(idx)?.name ?: "")
-            }
-        }
+        mutableStateListOf("", "", "", "", "")
     }
 
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY) }

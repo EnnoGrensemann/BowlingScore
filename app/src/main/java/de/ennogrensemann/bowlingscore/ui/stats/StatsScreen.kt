@@ -1,7 +1,8 @@
 package de.ennogrensemann.bowlingscore.ui.stats
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -176,63 +177,57 @@ private fun StatMetric(label: String, value: String) {
 
 @Composable
 private fun TeamTrendChartCard(points: List<TeamTrendPoint>) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val oppColor = MaterialTheme.colorScheme.outline
+    val barColor = MaterialTheme.colorScheme.primary
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Pins-Verlauf (letzte ${points.size} Spiele)",
+                text = "Pins-Verlauf (letzte ${points.size} Spieltage)",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            val minVal = points.minOf { minOf(it.ownTotalPins, it.oppTotalPins) }.toFloat() - 50f
-            val maxVal = points.maxOf { maxOf(it.ownTotalPins, it.oppTotalPins) }.toFloat() + 50f
-            val range = (maxVal - minVal).coerceAtLeast(1f)
+            val maxVal = (points.maxOfOrNull { it.ownTotalPins } ?: 1).coerceAtLeast(1)
 
-            Canvas(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
+                    .height(160.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
-                val stepX = if (points.size > 1) size.width / (points.size - 1) else size.width
-
-                val oppPath = Path()
-                val ownPath = Path()
-
                 points.forEachIndexed { idx, pt ->
-                    val x = idx * stepX
-                    val yOwn = size.height - ((pt.ownTotalPins - minVal) / range) * size.height
-                    val yOpp = size.height - ((pt.oppTotalPins - minVal) / range) * size.height
-
-                    if (idx == 0) {
-                        ownPath.moveTo(x, yOwn)
-                        oppPath.moveTo(x, yOpp)
-                    } else {
-                        ownPath.lineTo(x, yOwn)
-                        oppPath.lineTo(x, yOpp)
+                    val fraction = (pt.ownTotalPins.toFloat() / maxVal.toFloat()).coerceIn(0.08f, 1f)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Text(
+                            text = pt.ownTotalPins.toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = barColor,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.65f)
+                                .height((105f * fraction).dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                .background(barColor)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "#${idx + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = labelColor
+                        )
                     }
                 }
-
-                drawPath(oppPath, color = oppColor, style = Stroke(width = 3f, cap = StrokeCap.Round))
-                drawPath(ownPath, color = lineColor, style = Stroke(width = 6f, cap = StrokeCap.Round))
-
-                points.forEachIndexed { idx, pt ->
-                    val x = idx * stepX
-                    val yOwn = size.height - ((pt.ownTotalPins - minVal) / range) * size.height
-                    drawCircle(color = lineColor, radius = 7f, center = Offset(x, yOwn))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Blau: Unser Team", style = MaterialTheme.typography.labelSmall, color = lineColor)
-                Text("Grau: Gegner", style = MaterialTheme.typography.labelSmall, color = oppColor)
             }
         }
     }
