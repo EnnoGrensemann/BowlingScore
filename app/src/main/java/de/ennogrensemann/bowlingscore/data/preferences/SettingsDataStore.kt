@@ -80,6 +80,16 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun restoreAllSettings(settings: TeamSettings) {
+        context.dataStore.edit { prefs ->
+            prefs[keyOwnTeamName] = settings.ownTeamName.trim().ifEmpty { "Unser Team" }
+            prefs[keyLeagueClass] = settings.leagueClass.trim()
+            prefs[keySeasonLeagueClasses] = JSONObject(settings.seasonLeagueClasses as Map<*, *>).toString()
+            prefs[keyThemeMode] = settings.themeMode.name
+            prefs[keyUseDynamicColor] = settings.useDynamicColor
+        }
+    }
+
     private fun parseSeasonMap(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {

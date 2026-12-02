@@ -250,12 +250,26 @@ class BowlingRepository(private val dao: BowlingDao) {
         }
     }
 
-    suspend fun exportFullBackupJson(): String {
+    data class BackupImportResult(
+        val importedMatchesCount: Int,
+        val restoredSettings: de.ennogrensemann.bowlingscore.data.preferences.TeamSettings?
+    )
+
+    suspend fun exportFullBackupJson(settings: de.ennogrensemann.bowlingscore.data.preferences.TeamSettings): String {
         val matches = dao.getAllMatchesWithScores()
         val players = dao.getAllPlayers()
         val root = org.json.JSONObject()
-        root.put("version", 1)
+        root.put("version", 2)
         root.put("exportedAt", System.currentTimeMillis())
+
+        val settingsObj = org.json.JSONObject().apply {
+            put("ownTeamName", settings.ownTeamName)
+            put("leagueClass", settings.leagueClass)
+            put("themeMode", settings.themeMode.name)
+            put("useDynamicColor", settings.useDynamicColor)
+            put("seasonLeagueClasses", org.json.JSONObject(settings.seasonLeagueClasses as Map<*, *>))
+        }
+        root.put("settings", settingsObj)
 
         val playersArr = org.json.JSONArray()
         players.forEach { p ->
@@ -295,10 +309,29 @@ class BowlingRepository(private val dao: BowlingDao) {
         return root.toString(2)
     }
 
-    suspend fun importFullBackupJson(jsonText: String): Int {
+    suspend fun importFullBackupJson(jsonText: String): BackupImportResult {
         val root = org.json.JSONObject(jsonText)
         val playersArr = root.optJSONArray("players")
         val matchesArr = root.optJSONArray("matches")
+
+        val restoredSettings = root.optJSONObject("settings")?.let { sObj ->
+            val mode = runCatching {
+                de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.valueOf(
+                    sObj.optString("themeMode", de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.SYSTEM.name)
+                )
+            }.getOrDefault(de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.SYSTEM)
+            val seasonMap = mutableMapOf<String, String>()
+            sObj.optJSONObject("seasonLeagueClasses")?.let { slc ->
+                slc.keys().forEach { key -> seasonMap[key] = slc.optString(key, "") }
+            }
+            de.ennogrensemann.bowlingscore.data.preferences.TeamSettings(
+                ownTeamName = sObj.optString("ownTeamName", "Unser Team"),
+                leagueClass = sObj.optString("leagueClass", ""),
+                seasonLeagueClasses = seasonMap,
+                themeMode = mode,
+                useDynamicColor = sObj.optBoolean("useDynamicColor", true)
+            )
+        }
 
         val parsedPlayers = if (playersArr != null) {
             (0 until playersArr.length()).mapNotNull { i ->
@@ -360,6 +393,6 @@ class BowlingRepository(private val dao: BowlingDao) {
                 dao.insertScores(pm.scores.map { it.copy(matchDayId = matchId) })
             }
         }
-        return parsedMatches.size
+        return BackupImportResult(parsedMatches.size, restoredSettings)
     }
 }

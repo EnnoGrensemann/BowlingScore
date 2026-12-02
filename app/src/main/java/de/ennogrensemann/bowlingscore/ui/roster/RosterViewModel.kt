@@ -105,18 +105,22 @@ class RosterViewModel(
 
     fun exportBackupJson(onReady: (String) -> Unit) {
         viewModelScope.launch {
-            val json = repository.exportFullBackupJson()
+            val json = repository.exportFullBackupJson(uiState.value.settings)
             onReady(json)
         }
     }
 
     fun importBackupJson(jsonText: String) {
         viewModelScope.launch {
-            val count = runCatching { repository.importFullBackupJson(jsonText) }.getOrElse { -1 }
+            val result = runCatching { repository.importFullBackupJson(jsonText) }.getOrNull()
+            if (result == null) {
+                importMessage.value = "Fehler beim Lesen der Backup-Datei."
+                return@launch
+            }
+            result.restoredSettings?.let { settingsDataStore.restoreAllSettings(it) }
             importMessage.value = when {
-                count > 0 -> "$count Spieltag(e) aus Backup wiederhergestellt."
-                count == 0 -> "Backup enthielt keine Spieltage (Kader wurde aktualisiert)."
-                else -> "Fehler beim Lesen der Backup-Datei."
+                result.importedMatchesCount > 0 -> "${result.importedMatchesCount} Spieltag(e) & Einstellungen wiederhergestellt."
+                else -> "Kader & Einstellungen aus Backup wiederhergestellt."
             }
         }
     }
