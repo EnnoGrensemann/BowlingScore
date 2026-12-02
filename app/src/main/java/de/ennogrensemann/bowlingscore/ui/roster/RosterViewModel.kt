@@ -14,9 +14,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import de.ennogrensemann.bowlingscore.domain.SeasonUtils
+
 data class RosterUiState(
     val players: List<PlayerEntity> = emptyList(),
     val settings: TeamSettings = TeamSettings(),
+    val availableSeasons: List<String> = listOf(SeasonUtils.currentSeasonKey()),
     val importMessage: String? = null
 )
 
@@ -29,12 +32,15 @@ class RosterViewModel(
 
     val uiState: StateFlow<RosterUiState> = combine(
         repository.observeAllPlayers(),
+        repository.observeAllMatches(),
         settingsDataStore.settings,
         importMessage
-    ) { players, settings, msg ->
+    ) { players, matches, settings, msg ->
+        val seasons = SeasonUtils.availableSeasons(matches.map { it.matchDay.dateMillis })
         RosterUiState(
             players = players,
             settings = settings,
+            availableSeasons = seasons,
             importMessage = msg
         )
     }.stateIn(
@@ -49,7 +55,13 @@ class RosterViewModel(
         }
     }
 
-    fun updateAppearance(themeMode: de.ennogrensemann.bowlingscore.data.preferences.ThemeMode, useDynamicColor: Boolean) {
+    fun saveSeasonLeagueClass(seasonKey: String, leagueClass: String) {
+        viewModelScope.launch {
+            settingsDataStore.updateSeasonLeagueClass(seasonKey, leagueClass)
+        }
+    }
+
+    fun updateAppearance(themeMode: ThemeMode, useDynamicColor: Boolean) {
         viewModelScope.launch {
             settingsDataStore.updateAppearance(themeMode, useDynamicColor)
         }

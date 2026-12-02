@@ -18,9 +18,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import de.ennogrensemann.bowlingscore.domain.SeasonUtils
+
 data class MatchListItemUi(
     val matchId: Long,
     val dateMillis: Long,
+    val seasonKey: String,
     val opponentTeam: String,
     val ownTeamName: String,
     val lane: Int,
@@ -31,6 +34,8 @@ data class MatchListItemUi(
 data class MatchListUiState(
     val matches: List<MatchListItemUi> = emptyList(),
     val searchQuery: String = "",
+    val selectedSeason: String = SeasonUtils.currentSeasonKey(),
+    val availableSeasons: List<String> = listOf(SeasonUtils.currentSeasonKey()),
     val rosterPlayers: List<PlayerEntity> = emptyList(),
     val knownOpponents: List<String> = emptyList(),
     val settings: TeamSettings = TeamSettings()
@@ -42,17 +47,25 @@ class MatchListViewModel(
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
+    private val selectedSeason = MutableStateFlow(SeasonUtils.currentSeasonKey())
 
     val uiState: StateFlow<MatchListUiState> = combine(
         repository.observeAllMatches(),
         repository.observeAllPlayers(),
         settingsDataStore.settings,
-        searchQuery
-    ) { matches, players, settings, query ->
-        val filtered = if (query.isBlank()) {
+        searchQuery,
+        selectedSeason
+    ) { matches, players, settings, query, season ->
+        val seasons = SeasonUtils.availableSeasons(matches.map { it.matchDay.dateMillis })
+        val bySeason = if (season == "ALLE") {
             matches
         } else {
-            matches.filter {
+            matches.filter { SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
+        }
+        val filtered = if (query.isBlank()) {
+            bySeason
+        } else {
+            bySeason.filter {
                 it.matchDay.opponentTeam.contains(query, ignoreCase = true) ||
                     it.matchDay.leagueClass.contains(query, ignoreCase = true)
             }
@@ -64,6 +77,8 @@ class MatchListViewModel(
         MatchListUiState(
             matches = items,
             searchQuery = query,
+            selectedSeason = season,
+            availableSeasons = seasons,
             rosterPlayers = players.filter { it.isActive },
             knownOpponents = opponents,
             settings = settings
@@ -78,6 +93,10 @@ class MatchListViewModel(
         searchQuery.value = query
     }
 
+    fun onSelectSeason(seasonKey: String) {
+        selectedSeason.value = seasonKey
+    }
+
     fun createMatchDay(
         dateMillis: Long,
         opponentTeam: String,
@@ -87,14 +106,16 @@ class MatchListViewModel(
     ) {
         viewModelScope.launch {
             val settings = uiState.value.settings
+            val seasonKey = SeasonUtils.seasonKeyForDate(dateMillis)
             val id = repository.createMatchDay(
                 dateMillis = dateMillis,
                 opponentTeam = opponentTeam,
                 lane = lane,
                 ownTeamName = settings.ownTeamName,
-                leagueClass = settings.leagueClass,
+                leagueClass = settings.leagueClassForSeason(seasonKey),
                 ownPlayerNames = ownPlayerNames
             )
+            selectedSeason.value = seasonKey
             onCreated(id)
         }
     }
@@ -110,6 +131,7 @@ class MatchListViewModel(
         return MatchListItemUi(
             matchId = matchDay.id,
             dateMillis = matchDay.dateMillis,
+            seasonKey = SeasonUtils.seasonKeyForDate(matchDay.dateMillis),
             opponentTeam = matchDay.opponentTeam,
             ownTeamName = matchDay.ownTeamName,
             lane = matchDay.lane,

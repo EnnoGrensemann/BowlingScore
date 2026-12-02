@@ -51,6 +51,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MatchListScreen(
@@ -66,13 +71,27 @@ fun MatchListScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = {
-                    Text(
-                        text = "BowlingScore",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column {
+                        Text(
+                            text = "BowlingScore",
+                            fontWeight = FontWeight.Bold
+                        )
+                        val league = if (state.selectedSeason != "ALLE") {
+                            state.settings.leagueClassForSeason(state.selectedSeason)
+                        } else ""
+                        if (league.isNotBlank()) {
+                            Text(
+                                text = "Saison ${state.selectedSeason} • $league",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 },
                 actions = {
                     IconButton(onClick = {
@@ -105,6 +124,27 @@ fun MatchListScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.availableSeasons.forEach { season ->
+                    FilterChip(
+                        selected = state.selectedSeason == season,
+                        onClick = { viewModel.onSelectSeason(season) },
+                        label = { Text("Saison $season") }
+                    )
+                }
+                FilterChip(
+                    selected = state.selectedSeason == "ALLE",
+                    onClick = { viewModel.onSelectSeason("ALLE") },
+                    label = { Text("Alle") }
+                )
+            }
+
             if (showSearch) {
                 OutlinedTextField(
                     value = state.searchQuery,
@@ -141,7 +181,7 @@ fun MatchListScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Tippe auf + um einen neuen Spieltag anzulegen, oder importiere ein Google Sheet im Tab Kader.",
+                            text = "Tippe auf + um einen neuen Spieltag anzulegen, oder importiere ein Google Sheet unter Einstellungen → Export & Backup.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -221,7 +261,7 @@ private fun MatchDayCard(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Row(

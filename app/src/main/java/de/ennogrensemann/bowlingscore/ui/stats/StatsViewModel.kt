@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import de.ennogrensemann.bowlingscore.data.repository.BowlingRepository
 import de.ennogrensemann.bowlingscore.domain.BowlingCalculator
 import de.ennogrensemann.bowlingscore.domain.PlayerRoundInput
+import de.ennogrensemann.bowlingscore.domain.SeasonUtils
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 data class PlayerStatsUi(
@@ -27,6 +29,8 @@ data class TeamTrendPoint(
 )
 
 data class StatsUiState(
+    val selectedSeason: String = SeasonUtils.currentSeasonKey(),
+    val availableSeasons: List<String> = listOf(SeasonUtils.currentSeasonKey()),
     val totalMatches: Int = 0,
     val wins: Int = 0,
     val draws: Int = 0,
@@ -40,30 +44,50 @@ data class StatsUiState(
 
 class StatsViewModel(repository: BowlingRepository) : ViewModel() {
 
-    val uiState: StateFlow<StatsUiState> = repository.observeAllMatches()
-        .map { matches ->
-            if (matches.isEmpty()) return@map StatsUiState()
+    private val selectedSeason = MutableStateFlow(SeasonUtils.currentSeasonKey())
 
-            var wins = 0
-            var draws = 0
-            var losses = 0
-            var ptsFor = 0
-            var ptsAgainst = 0
-            var teamPinsSum = 0
-            var evaluatedMatches = 0
+    fun onSelectSeason(seasonKey: String) {
+        selectedSeason.value = seasonKey
+    }
 
-            val trend = mutableListOf<TeamTrendPoint>()
+    val uiState: StateFlow<StatsUiState> = combine(
+        repository.observeAllMatches(),
+        selectedSeason
+    ) { allMatches, season ->
+        val seasons = SeasonUtils.availableSeasons(allMatches.map { it.matchDay.dateMillis })
+        val matches = if (season == "ALLE") {
+            allMatches
+        } else {
+            allMatches.filter { SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
+        }
 
-            data class MutablePlayerAcc(
-                var games: Int = 0,
-                var pinsSum: Int = 0,
-                var highGame: Int = 0,
-                var bestSeries: Int = 0,
-                var dropped: Int = 0
+        if (matches.isEmpty()) {
+            return@combine StatsUiState(
+                selectedSeason = season,
+                availableSeasons = seasons
             )
-            val playerMap = mutableMapOf<String, MutablePlayerAcc>()
+        }
 
-            matches.sortedBy { it.matchDay.dateMillis }.forEach { match ->
+        var wins = 0
+        var draws = 0
+        var losses = 0
+        var ptsFor = 0
+        var ptsAgainst = 0
+        var teamPinsSum = 0
+        var evaluatedMatches = 0
+
+        val trend = mutableListOf<TeamTrendPoint>()
+
+        data class MutablePlayerAcc(
+            var games: Int = 0,
+            var pinsSum: Int = 0,
+            var highGame: Int = 0,
+            var bestSeries: Int = 0,
+            var dropped: Int = 0
+        )
+        val playerMap = mutableMapOf<String, MutablePlayerAcc>()
+
+        matches.sortedBy { it.matchDay.dateMillis }.forEach { match ->
                 val own = match.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
                 val opp = match.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
                 val calc = BowlingCalculator.calculateMatch(
@@ -117,8 +141,10 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                 )
             }.sortedByDescending { it.averagePins }
 
-            StatsUiState(
-                totalMatches = evaluatedMatches,
+        StatsUiState(
+            selectedSeason = season,
+            availableSeasons = seasons,
+            totalMatches = evaluatedMatches,
                 wins = wins,
                 draws = draws,
                 losses = losses,

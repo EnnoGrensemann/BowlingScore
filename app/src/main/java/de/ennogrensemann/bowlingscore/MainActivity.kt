@@ -37,7 +37,11 @@ import de.ennogrensemann.bowlingscore.ui.stats.StatsScreen
 import de.ennogrensemann.bowlingscore.ui.stats.StatsViewModel
 import de.ennogrensemann.bowlingscore.ui.theme.BowlingScoreTheme
 
+import android.graphics.Color as AndroidColor
+import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.ennogrensemann.bowlingscore.data.preferences.TeamSettings
 import de.ennogrensemann.bowlingscore.data.preferences.ThemeMode
@@ -45,7 +49,7 @@ import de.ennogrensemann.bowlingscore.data.preferences.ThemeMode
 private sealed class BottomTab(val route: String, val label: String, val icon: ImageVector) {
     data object Matches : BottomTab("matches", "Spiele", Icons.Default.SportsScore)
     data object Stats : BottomTab("stats", "Statistik", Icons.Default.BarChart)
-    data object Roster : BottomTab("roster", "Kader", Icons.Default.Group)
+    data object Roster : BottomTab("roster", "Einstellungen", Icons.Default.Settings)
 }
 
 class MainActivity : ComponentActivity() {
@@ -61,6 +65,21 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+            }
+            DisposableEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose {}
             }
             BowlingScoreTheme(
                 darkTheme = isDark,

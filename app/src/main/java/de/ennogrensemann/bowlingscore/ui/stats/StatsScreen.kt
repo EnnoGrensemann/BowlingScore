@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
@@ -45,35 +50,59 @@ fun StatsScreen(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = { Text("Statistik & Auswertung", fontWeight = FontWeight.Bold) }
             )
         }
     ) { innerPadding ->
-        if (state.totalMatches == 0 && state.playerStats.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Noch keine ausgewerteten Spieltage vorhanden.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            return@Scaffold
-        }
-
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(innerPadding)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.availableSeasons.forEach { season ->
+                    FilterChip(
+                        selected = state.selectedSeason == season,
+                        onClick = { viewModel.onSelectSeason(season) },
+                        label = { Text("Saison $season") }
+                    )
+                }
+                FilterChip(
+                    selected = state.selectedSeason == "ALLE",
+                    onClick = { viewModel.onSelectSeason("ALLE") },
+                    label = { Text("Alle") }
+                )
+            }
+
+            if (state.totalMatches == 0 && state.playerStats.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Keine ausgewerteten Spieltage in dieser Auswahl.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                return@Column
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             item {
                 TeamOverviewCard(state)
             }
@@ -96,6 +125,7 @@ fun StatsScreen(
             items(state.playerStats, key = { it.name }) { player ->
                 PlayerStatCard(player)
             }
+        }
         }
     }
 }
