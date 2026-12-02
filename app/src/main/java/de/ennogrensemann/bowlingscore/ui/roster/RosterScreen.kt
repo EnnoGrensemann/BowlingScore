@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -93,6 +94,72 @@ fun RosterScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Design & Darstellung",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val modes = listOf(
+                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.SYSTEM to "System",
+                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.LIGHT to "Hell",
+                            de.ennogrensemann.bowlingscore.data.preferences.ThemeMode.DARK to "Dunkel"
+                        )
+                        androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            modes.forEachIndexed { index, (mode, label) ->
+                                androidx.compose.material3.SegmentedButton(
+                                    selected = state.settings.themeMode == mode,
+                                    onClick = {
+                                        viewModel.updateAppearance(mode, state.settings.useDynamicColor)
+                                    },
+                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = modes.size
+                                    ),
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "System-Accent-Farbe",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Material You Farben vom Gerät übernehmen",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            androidx.compose.material3.Switch(
+                                checked = state.settings.useDynamicColor,
+                                onCheckedChange = { enabled ->
+                                    viewModel.updateAppearance(state.settings.themeMode, enabled)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(

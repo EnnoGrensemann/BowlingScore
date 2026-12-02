@@ -205,15 +205,15 @@ private fun MatchDayCard(
 
     val badgeContainer = when {
         !calc.isMatchEvaluated -> MaterialTheme.colorScheme.surfaceVariant
-        isWin -> Color(0xFFDCFCE7)
-        isLoss -> Color(0xFFFEE2E2)
-        else -> MaterialTheme.colorScheme.secondaryContainer
+        isWin -> MaterialTheme.colorScheme.primaryContainer
+        isLoss -> MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.tertiaryContainer
     }
     val badgeContent = when {
         !calc.isMatchEvaluated -> MaterialTheme.colorScheme.onSurfaceVariant
-        isWin -> Color(0xFF166534)
-        isLoss -> Color(0xFF991B1B)
-        else -> MaterialTheme.colorScheme.onSecondaryContainer
+        isWin -> MaterialTheme.colorScheme.onPrimaryContainer
+        isLoss -> MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.onTertiaryContainer
     }
 
     ElevatedCard(
@@ -221,7 +221,7 @@ private fun MatchDayCard(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Row(
@@ -255,10 +255,10 @@ private fun MatchDayCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (calc.isMatchEvaluated) {
-                        "Pins: ${calc.ownTotalPins} : ${calc.oppTotalPins}"
-                    } else {
-                        "Noch keine Ergebnisse"
+                    text = when {
+                        item.opponentAbsent -> "Gegner nicht angetreten • ${calc.ownTotalPins} Pins"
+                        calc.isMatchEvaluated -> "Pins: ${calc.ownTotalPins} : ${calc.oppTotalPins}"
+                        else -> "Noch keine Ergebnisse"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

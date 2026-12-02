@@ -24,6 +24,7 @@ data class MatchListItemUi(
     val opponentTeam: String,
     val ownTeamName: String,
     val lane: Int,
+    val opponentAbsent: Boolean,
     val calculation: MatchCalculation
 )
 
@@ -103,7 +104,8 @@ class MatchListViewModel(
         val opp = scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
         val calc = BowlingCalculator.calculateMatch(
             ownPlayers = own.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
-            oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) }
+            oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
+            opponentAbsent = matchDay.opponentAbsent
         )
         return MatchListItemUi(
             matchId = matchDay.id,
@@ -111,6 +113,7 @@ class MatchListViewModel(
             opponentTeam = matchDay.opponentTeam,
             ownTeamName = matchDay.ownTeamName,
             lane = matchDay.lane,
+            opponentAbsent = matchDay.opponentAbsent,
             calculation = calc
         )
     }

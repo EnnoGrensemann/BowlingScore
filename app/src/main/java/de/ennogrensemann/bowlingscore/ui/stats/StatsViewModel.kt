@@ -68,7 +68,8 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
                 val opp = match.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
                 val calc = BowlingCalculator.calculateMatch(
                     ownPlayers = own.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
-                    oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) }
+                    oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
+                    opponentAbsent = match.matchDay.opponentAbsent
                 )
 
                 if (calc.isMatchEvaluated) {

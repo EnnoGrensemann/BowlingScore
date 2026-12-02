@@ -157,6 +157,40 @@ fun MatchDetailScreen(
                 calc = calc
             )
 
+            Surface(
+                color = if (match.matchDay.opponentAbsent) {
+                    MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Gegner nicht angetreten",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Eigene Ergebnisse zählen weiter (Wertung 8:0)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = match.matchDay.opponentAbsent,
+                        onCheckedChange = viewModel::setOpponentAbsent
+                    )
+                }
+            }
+
             val tabs = listOf("Runde 1", "Runde 2", "Runde 3", "Spielbericht")
             PrimaryTabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
@@ -176,6 +210,7 @@ fun MatchDetailScreen(
                     roundCalc = roundCalc,
                     ownTeamName = match.matchDay.ownTeamName,
                     oppTeamName = match.matchDay.opponentTeam,
+                    opponentAbsent = match.matchDay.opponentAbsent,
                     ownScores = state.ownScores,
                     oppScores = state.oppScores,
                     onScoreChange = { score, value ->
@@ -287,6 +322,7 @@ private fun RoundEntryContent(
     roundCalc: RoundCalculation,
     ownTeamName: String,
     oppTeamName: String,
+    opponentAbsent: Boolean,
     ownScores: List<PlayerScoreEntity>,
     oppScores: List<PlayerScoreEntity>,
     onScoreChange: (PlayerScoreEntity, Int?) -> Unit
@@ -298,7 +334,7 @@ private fun RoundEntryContent(
         item {
             ElevatedCard(
                 colors = CardDefaults.elevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
                 )
             ) {
                 Row(
@@ -348,29 +384,46 @@ private fun RoundEntryContent(
             )
         }
 
-        item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = oppTeamName,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary
-            )
-        }
-
-        items(oppScores, key = { "opp_${roundNumber}_${it.id}" }) { score ->
-            val currentVal = when (roundNumber) {
-                1 -> score.round1
-                2 -> score.round2
-                else -> score.round3
+        if (opponentAbsent) {
+            item {
+                ElevatedCard(
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                    )
+                ) {
+                    Text(
+                        text = "$oppTeamName ist nicht angetreten – diese Runde wird automatisch mit 2:0 Punkten für euer Team gewertet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
             }
-            val isDropped = roundCalc.oppDroppedSlot == score.slotIndex
-            PlayerRoundInputCard(
-                label = score.playerName,
-                value = currentVal,
-                isDropped = isDropped,
-                onValueChange = { onScoreChange(score, it) }
-            )
+        } else {
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = oppTeamName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+
+            items(oppScores, key = { "opp_${roundNumber}_${it.id}" }) { score ->
+                val currentVal = when (roundNumber) {
+                    1 -> score.round1
+                    2 -> score.round2
+                    else -> score.round3
+                }
+                val isDropped = roundCalc.oppDroppedSlot == score.slotIndex
+                PlayerRoundInputCard(
+                    label = score.playerName,
+                    value = currentVal,
+                    isDropped = isDropped,
+                    onValueChange = { onScoreChange(score, it) }
+                )
+            }
         }
     }
 }

@@ -37,6 +37,11 @@ import de.ennogrensemann.bowlingscore.ui.stats.StatsScreen
 import de.ennogrensemann.bowlingscore.ui.stats.StatsViewModel
 import de.ennogrensemann.bowlingscore.ui.theme.BowlingScoreTheme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.ennogrensemann.bowlingscore.data.preferences.TeamSettings
+import de.ennogrensemann.bowlingscore.data.preferences.ThemeMode
+
 private sealed class BottomTab(val route: String, val label: String, val icon: ImageVector) {
     data object Matches : BottomTab("matches", "Spiele", Icons.Default.SportsScore)
     data object Stats : BottomTab("stats", "Statistik", Icons.Default.BarChart)
@@ -49,7 +54,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as BowlingScoreApp
         setContent {
-            BowlingScoreTheme {
+            val settings by app.settingsDataStore.settings.collectAsStateWithLifecycle(
+                initialValue = TeamSettings()
+            )
+            val isDark = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            BowlingScoreTheme(
+                darkTheme = isDark,
+                dynamicColor = settings.useDynamicColor
+            ) {
                 BowlingScoreRoot(app = app)
             }
         }

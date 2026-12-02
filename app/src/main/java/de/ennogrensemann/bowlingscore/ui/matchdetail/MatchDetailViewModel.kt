@@ -37,7 +37,8 @@ class MatchDetailViewModel(
                 val opp = match.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
                 val calc = BowlingCalculator.calculateMatch(
                     ownPlayers = own.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
-                    oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) }
+                    oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
+                    opponentAbsent = match.matchDay.opponentAbsent
                 )
                 MatchDetailUiState(
                     match = match,
@@ -53,6 +54,13 @@ class MatchDetailViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = MatchDetailUiState()
         )
+
+    fun setOpponentAbsent(absent: Boolean) {
+        val current = uiState.value.match?.matchDay ?: return
+        viewModelScope.launch {
+            repository.updateMatchDay(current.copy(opponentAbsent = absent))
+        }
+    }
 
     fun updateRoundScore(score: PlayerScoreEntity, roundNumber: Int, newValue: Int?) {
         val clamped = newValue?.coerceIn(0, 300)

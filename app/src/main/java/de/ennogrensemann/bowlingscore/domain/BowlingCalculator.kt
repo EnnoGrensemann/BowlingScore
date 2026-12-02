@@ -91,7 +91,8 @@ object BowlingCalculator {
      */
     fun calculateMatch(
         ownPlayers: List<PlayerRoundInput>,
-        oppPlayers: List<PlayerRoundInput>
+        oppPlayers: List<PlayerRoundInput>,
+        opponentAbsent: Boolean = false
     ): MatchCalculation {
         val rounds = (1..3).map { roundNum ->
             val ownRoundScores = ownPlayers.map { player ->
@@ -102,21 +103,31 @@ object BowlingCalculator {
                 }
                 player.slotIndex to score
             }
-            val oppRoundScores = oppPlayers.map { player ->
-                val score = when (roundNum) {
-                    1 -> player.round1
-                    2 -> player.round2
-                    else -> player.round3
+            val oppRoundScores = if (opponentAbsent) {
+                emptyList()
+            } else {
+                oppPlayers.map { player ->
+                    val score = when (roundNum) {
+                        1 -> player.round1
+                        2 -> player.round2
+                        else -> player.round3
+                    }
+                    player.slotIndex to score
                 }
-                player.slotIndex to score
             }
 
             val ownResult = calculateTeamRound(ownRoundScores)
             val oppResult = calculateTeamRound(oppRoundScores)
-            val isEvaluated = ownResult.hasAnyScore && oppResult.hasAnyScore
+            val isEvaluated = if (opponentAbsent) {
+                ownResult.hasAnyScore
+            } else {
+                ownResult.hasAnyScore && oppResult.hasAnyScore
+            }
 
             val (ownPts, oppPts) = if (!isEvaluated) {
                 0 to 0
+            } else if (opponentAbsent) {
+                2 to 0
             } else when {
                 ownResult.countedPins > oppResult.countedPins -> 2 to 0
                 ownResult.countedPins < oppResult.countedPins -> 0 to 2
@@ -143,6 +154,8 @@ object BowlingCalculator {
 
         val (ownBonus, oppBonus) = if (!anyRoundEvaluated) {
             0 to 0
+        } else if (opponentAbsent) {
+            2 to 0
         } else when {
             ownTotalPins > oppTotalPins -> 2 to 0
             ownTotalPins < oppTotalPins -> 0 to 2

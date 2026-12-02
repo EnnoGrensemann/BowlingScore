@@ -28,7 +28,8 @@ object SpielberichtExporter {
 
         val calc = BowlingCalculator.calculateMatch(
             ownPlayers = own.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
-            oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) }
+            oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
+            opponentAbsent = match.matchDay.opponentAbsent
         )
         return Triple(own, opp, calc)
     }
@@ -42,6 +43,9 @@ object SpielberichtExporter {
                 appendLine("Spielklasse: ${match.matchDay.leagueClass}")
             }
             appendLine("${match.matchDay.ownTeamName} vs. ${match.matchDay.opponentTeam} (Bahn ${match.matchDay.lane})")
+            if (match.matchDay.opponentAbsent) {
+                appendLine("_Hinweis: Gegner nicht angetreten_")
+            }
             appendLine()
             appendLine("*Ergebnis: ${calc.ownTotalPins} : ${calc.oppTotalPins} Pins*")
             appendLine("*Punkte: ${calc.ownTotalPoints} : ${calc.oppTotalPoints}*")

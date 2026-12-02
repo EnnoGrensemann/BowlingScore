@@ -107,4 +107,23 @@ class BowlingCalculatorTest {
         assertEquals(5, result.ownTotalPoints)
         assertEquals(3, result.oppTotalPoints)
     }
+
+    @Test
+    fun `opponentAbsent awards 8 to 0 points while keeping own team pins and drop score`() {
+        val own = listOf(
+            PlayerRoundInput(1, "Enno", 120, 130, 140),
+            PlayerRoundInput(2, "Michael", 110, 120, 130),
+            PlayerRoundInput(3, "Marek", 100, 110, 120),
+            PlayerRoundInput(4, "Ingo", 90, 100, 110),
+            PlayerRoundInput(5, "Alex", 80, 90, 100)
+        )
+        val result = BowlingCalculator.calculateMatch(own, emptyList(), opponentAbsent = true)
+
+        assertTrue(result.isMatchEvaluated)
+        assertEquals(80, result.rounds[0].ownDroppedScore)
+        assertEquals(420, result.rounds[0].ownPins)
+        assertEquals(0, result.oppTotalPins)
+        assertEquals(8, result.ownTotalPoints)
+        assertEquals(0, result.oppTotalPoints)
+    }
 }

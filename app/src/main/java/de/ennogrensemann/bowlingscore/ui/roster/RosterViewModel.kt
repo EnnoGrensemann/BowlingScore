@@ -49,6 +49,12 @@ class RosterViewModel(
         }
     }
 
+    fun updateAppearance(themeMode: de.ennogrensemann.bowlingscore.data.preferences.ThemeMode, useDynamicColor: Boolean) {
+        viewModelScope.launch {
+            settingsDataStore.updateAppearance(themeMode, useDynamicColor)
+        }
+    }
+
     fun addPlayer(name: String) {
         viewModelScope.launch {
             repository.addPlayer(name)
