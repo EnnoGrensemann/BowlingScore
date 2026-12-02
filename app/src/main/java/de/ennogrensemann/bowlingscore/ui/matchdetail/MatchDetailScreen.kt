@@ -120,7 +120,10 @@ fun MatchDetailScreen(
                             Icon(Icons.Default.Delete, contentDescription = "Löschen")
                         }
                     }
-                }
+                },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { innerPadding ->

@@ -53,6 +53,12 @@ interface BowlingDao {
     @Query("DELETE FROM match_days WHERE id = :matchId")
     suspend fun deleteMatchDay(matchId: Long)
 
+    @Query("DELETE FROM match_days")
+    suspend fun deleteAllMatchDays()
+
+    @Query("DELETE FROM players")
+    suspend fun deleteAllPlayers()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertScores(scores: List<PlayerScoreEntity>)
 
