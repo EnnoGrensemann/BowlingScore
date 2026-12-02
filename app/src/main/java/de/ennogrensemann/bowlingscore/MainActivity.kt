@@ -157,7 +157,7 @@ private fun BowlingScoreRoot(app: BowlingScoreApp) {
             ) { backStack ->
                 val matchId = backStack.arguments?.getLong("matchId") ?: return@composable
                 val vm: MatchDetailViewModel = viewModel(
-                    factory = MatchDetailViewModel.Factory(matchId, app.repository)
+                    factory = MatchDetailViewModel.Factory(matchId, app.repository, app.settingsDataStore)
                 )
                 MatchDetailScreen(
                     viewModel = vm,

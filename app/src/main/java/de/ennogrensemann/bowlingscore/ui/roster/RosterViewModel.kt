@@ -53,12 +53,22 @@ class RosterViewModel(
     fun saveSettings(ownTeamName: String, leagueClass: String) {
         viewModelScope.launch {
             settingsDataStore.updateSettings(ownTeamName, leagueClass)
+            val updated = uiState.value.settings.copy(
+                ownTeamName = ownTeamName.trim().ifEmpty { "Unser Team" },
+                leagueClass = leagueClass.trim()
+            )
+            repository.syncTeamAndLeagueToExistingMatches(updated)
         }
     }
 
     fun saveSeasonLeagueClass(seasonKey: String, leagueClass: String) {
         viewModelScope.launch {
             settingsDataStore.updateSeasonLeagueClass(seasonKey, leagueClass)
+            val currentMap = uiState.value.settings.seasonLeagueClasses.toMutableMap()
+            val trimmed = leagueClass.trim()
+            if (trimmed.isEmpty()) currentMap.remove(seasonKey) else currentMap[seasonKey] = trimmed
+            val updated = uiState.value.settings.copy(seasonLeagueClasses = currentMap)
+            repository.syncTeamAndLeagueToExistingMatches(updated)
         }
     }
 

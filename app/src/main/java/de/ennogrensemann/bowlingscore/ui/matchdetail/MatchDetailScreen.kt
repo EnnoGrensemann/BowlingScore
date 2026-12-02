@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
@@ -86,6 +87,7 @@ fun MatchDetailScreen(
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0,1,2 = Runde 1..3, 3 = Spielbericht
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
 
     val match = state.match
     val calc = state.calculation
@@ -120,6 +122,9 @@ fun MatchDetailScreen(
                 },
                 actions = {
                     if (match != null) {
+                        IconButton(onClick = { showEditDialog = true }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Spieltag bearbeiten")
+                        }
                         IconButton(onClick = { SpielberichtExporter.shareText(context, match) }) {
                             Icon(Icons.Default.Share, contentDescription = "Text teilen")
                         }
@@ -259,6 +264,23 @@ fun MatchDetailScreen(
                 TextButton(onClick = { showDeleteConfirm = false }) {
                     Text("Abbrechen")
                 }
+            }
+        )
+    }
+
+    if (showEditDialog && match != null) {
+        de.ennogrensemann.bowlingscore.ui.matches.CreateMatchDialog(
+            rosterPlayers = state.rosterPlayers,
+            knownOpponents = state.knownOpponents,
+            dialogTitle = "Spieltag bearbeiten",
+            initialDateMillis = match.matchDay.dateMillis,
+            initialOpponentTeam = match.matchDay.opponentTeam,
+            initialLane = match.matchDay.lane,
+            initialPlayerNames = state.ownScores.map { it.playerName },
+            onDismiss = { showEditDialog = false },
+            onConfirm = { dateMillis, opponent, lane, players ->
+                showEditDialog = false
+                viewModel.updateMatchDetails(dateMillis, opponent, lane, players)
             }
         )
     }

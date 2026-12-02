@@ -50,6 +50,12 @@ interface BowlingDao {
     @Update
     suspend fun updateMatchDay(matchDay: MatchDayEntity)
 
+    @Update
+    suspend fun updateMatchDays(matchDays: List<MatchDayEntity>)
+
+    @Query("SELECT * FROM match_days")
+    suspend fun getAllMatchDays(): List<MatchDayEntity>
+
     @Query("DELETE FROM match_days WHERE id = :matchId")
     suspend fun deleteMatchDay(matchId: Long)
 

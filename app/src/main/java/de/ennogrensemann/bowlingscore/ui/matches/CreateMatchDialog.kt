@@ -50,23 +50,33 @@ import java.util.Locale
 fun CreateMatchDialog(
     rosterPlayers: List<PlayerEntity>,
     knownOpponents: List<String>,
+    dialogTitle: String = "Neuer Spieltag",
+    initialDateMillis: Long = System.currentTimeMillis(),
+    initialOpponentTeam: String = "",
+    initialLane: Int = 1,
+    initialPlayerNames: List<String> = listOf("", "", "", "", ""),
     onDismiss: () -> Unit,
     onConfirm: (dateMillis: Long, opponentTeam: String, lane: Int, playerNames: List<String>) -> Unit
 ) {
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var dateMillis by remember { mutableLongStateOf(initialDateMillis) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var opponentTeam by remember { mutableStateOf("") }
-    var lane by remember { mutableIntStateOf(1) }
+    var opponentTeam by remember { mutableStateOf(initialOpponentTeam) }
+    var lane by remember { mutableIntStateOf(initialLane) }
 
     val selectedPlayers = remember {
-        mutableStateListOf("", "", "", "", "")
+        mutableStateListOf<String>().apply {
+            repeat(5) { idx ->
+                val name = initialPlayerNames.getOrNull(idx).orEmpty()
+                add(if (name.startsWith("Spieler ")) "" else name)
+            }
+        }
     }
 
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Neuer Spieltag", fontWeight = FontWeight.Bold) },
+        title = { Text(dialogTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier

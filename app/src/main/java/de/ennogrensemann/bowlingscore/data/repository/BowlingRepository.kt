@@ -65,6 +65,46 @@ class BowlingRepository(private val dao: BowlingDao) {
 
     suspend fun updateMatchDay(matchDay: MatchDayEntity) = dao.updateMatchDay(matchDay)
 
+    suspend fun syncTeamAndLeagueToExistingMatches(settings: de.ennogrensemann.bowlingscore.data.preferences.TeamSettings) {
+        val all = dao.getAllMatchDays()
+        if (all.isEmpty()) return
+        val updated = all.map { m ->
+            val seasonKey = de.ennogrensemann.bowlingscore.domain.SeasonUtils.seasonKeyForDate(m.dateMillis)
+            m.copy(
+                ownTeamName = settings.ownTeamName.trim().ifEmpty { "Unser Team" },
+                leagueClass = settings.leagueClassForSeason(seasonKey)
+            )
+        }
+        dao.updateMatchDays(updated)
+    }
+
+    suspend fun updateMatchDetails(
+        matchId: Long,
+        dateMillis: Long,
+        opponentTeam: String,
+        lane: Int,
+        leagueClass: String,
+        ownPlayerNames: List<String>
+    ) {
+        val existing = dao.getMatchWithScores(matchId) ?: return
+        dao.updateMatchDay(
+            existing.matchDay.copy(
+                dateMillis = dateMillis,
+                opponentTeam = opponentTeam.trim(),
+                lane = lane,
+                leagueClass = leagueClass
+            )
+        )
+        val ownScores = existing.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
+        ownScores.forEach { score ->
+            val newName = ownPlayerNames.getOrNull(score.slotIndex - 1)?.trim().orEmpty()
+            val finalName = newName.ifEmpty { "Spieler ${score.slotIndex}" }
+            if (score.playerName != finalName) {
+                dao.updateScore(score.copy(playerName = finalName))
+            }
+        }
+    }
+
     suspend fun deleteMatchDay(matchId: Long) = dao.deleteMatchDay(matchId)
 
     suspend fun updateScore(score: PlayerScoreEntity) = dao.updateScore(score)
