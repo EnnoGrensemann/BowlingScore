@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Monochrome Pin (mit leichtem Abstand zur Kugel) -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.55"
+        android:pathData="M67,25
+            C70.8,25 73.5,27.8 73.5,31.5
+            C73.5,34.5 72.1,36.8 71.7,39.5
+            C71.4,41.8 72.6,44.5 74.5,48.5
+            C76.8,53.2 78.2,58.5 78.2,64.5
+            C78.2,71.8 75.5,77.5 72.8,80
+            L61.2,80
+            C58.5,77.5 55.8,71.8 55.8,64.5
+            C55.8,58.5 57.2,53.2 59.5,48.5
+            C61.4,44.5 62.6,41.8 62.3,39.5
+            C61.9,36.8 60.5,34.5 60.5,31.5
+            C60.5,27.8 63.2,25 67,25 Z" />
+
+    <!-- Monochrome Kugel mit ausgestanzten Grifflöchern (evenOdd) -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M45,37 A21,21 0 1,0 45,79 A21,21 0 1,0 45,37 Z
+            M49.5,47.5 A2.4,2.4 0 1,1 49.5,52.3 A2.4,2.4 0 1,1 49.5,47.5 Z
+            M56.2,49.8 A2.4,2.4 0 1,1 56.2,54.6 A2.4,2.4 0 1,1 56.2,49.8 Z
+            M52.0,55.2 A2.4,2.4 0 1,1 52.0,60.0 A2.4,2.4 0 1,1 52.0,55.2 Z" />
+
+</vector>
