@@ -168,81 +168,156 @@ fun MatchDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            LiveScoreboardBanner(
-                ownTeam = match.matchDay.ownTeamName,
-                oppTeam = match.matchDay.opponentTeam,
-                calc = calc
-            )
-
-            Surface(
-                color = if (match.matchDay.opponentAbsent) {
-                    MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (match.matchDay.isTraining) {
+                val gameCount = match.matchDay.trainingGameCount.coerceIn(1, 10)
+                val totalTrainingPins = state.ownScores.sumOf { it.totalForGames(gameCount) }
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Gegner nicht angetreten",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Eigene Ergebnisse zählen weiter (Wertung 8:0)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "Training • $gameCount Spiele",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${state.ownScores.size} Spieler",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondary,
+                            shape = MaterialTheme.shapes.large
+                        ) {
+                            Text(
+                                text = "$totalTrainingPins Pins",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                val safeTab = selectedTab.coerceIn(0, gameCount)
+                val tabs = (1..gameCount).map { "Spiel $it" } + "Übersicht"
+                androidx.compose.material3.PrimaryScrollableTabRow(
+                    selectedTabIndex = safeTab,
+                    edgePadding = 8.dp
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = safeTab == index,
+                            onClick = { selectedTab = index },
+                            text = { Text(title, maxLines = 1) }
                         )
                     }
-                    androidx.compose.material3.Switch(
-                        checked = match.matchDay.opponentAbsent,
-                        onCheckedChange = viewModel::setOpponentAbsent
+                }
+
+                if (safeTab < gameCount) {
+                    val roundNumber = safeTab + 1
+                    TrainingRoundEntryContent(
+                        roundNumber = roundNumber,
+                        scores = state.ownScores,
+                        onScoreChange = { score, value ->
+                            viewModel.updateRoundScore(score, roundNumber, value)
+                        }
+                    )
+                } else {
+                    TrainingSummaryContent(
+                        gameCount = gameCount,
+                        scores = state.ownScores,
+                        onShareWhatsApp = { SpielberichtExporter.shareText(context, match) }
                     )
                 }
-            }
-
-            val tabs = listOf("Runde 1", "Runde 2", "Runde 3", "Spielbericht")
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = { Text(title, maxLines = 1) }
-                    )
-                }
-            }
-
-            if (selectedTab in 0..2) {
-                val roundNumber = selectedTab + 1
-                val roundCalc = calc.rounds[selectedTab]
-                RoundEntryContent(
-                    roundNumber = roundNumber,
-                    roundCalc = roundCalc,
-                    ownTeamName = match.matchDay.ownTeamName,
-                    oppTeamName = match.matchDay.opponentTeam,
-                    opponentAbsent = match.matchDay.opponentAbsent,
-                    ownScores = state.ownScores,
-                    oppScores = state.oppScores,
-                    onScoreChange = { score, value ->
-                        viewModel.updateRoundScore(score, roundNumber, value)
-                    }
-                )
             } else {
-                SpielberichtSummaryContent(
-                    match = match,
-                    ownScores = state.ownScores,
-                    oppScores = state.oppScores,
-                    calc = calc,
-                    onSharePdf = { SpielberichtExporter.sharePdf(context, match) },
-                    onShareWhatsApp = { SpielberichtExporter.shareText(context, match) }
+                LiveScoreboardBanner(
+                    ownTeam = match.matchDay.ownTeamName,
+                    oppTeam = match.matchDay.opponentTeam,
+                    calc = calc
                 )
+
+                Surface(
+                    color = if (match.matchDay.opponentAbsent) {
+                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Gegner nicht angetreten",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Eigene Ergebnisse zählen weiter (Wertung 8:0)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = match.matchDay.opponentAbsent,
+                            onCheckedChange = viewModel::setOpponentAbsent
+                        )
+                    }
+                }
+
+                val safeTab = selectedTab.coerceIn(0, 3)
+                val tabs = listOf("Runde 1", "Runde 2", "Runde 3", "Spielbericht")
+                PrimaryTabRow(selectedTabIndex = safeTab) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = safeTab == index,
+                            onClick = { selectedTab = index },
+                            text = { Text(title, maxLines = 1) }
+                        )
+                    }
+                }
+
+                if (safeTab in 0..2) {
+                    val roundNumber = safeTab + 1
+                    val roundCalc = calc.rounds[safeTab]
+                    RoundEntryContent(
+                        roundNumber = roundNumber,
+                        roundCalc = roundCalc,
+                        ownTeamName = match.matchDay.ownTeamName,
+                        oppTeamName = match.matchDay.opponentTeam,
+                        opponentAbsent = match.matchDay.opponentAbsent,
+                        ownScores = state.ownScores,
+                        oppScores = state.oppScores,
+                        onScoreChange = { score, value ->
+                            viewModel.updateRoundScore(score, roundNumber, value)
+                        }
+                    )
+                } else {
+                    SpielberichtSummaryContent(
+                        match = match,
+                        ownScores = state.ownScores,
+                        oppScores = state.oppScores,
+                        calc = calc,
+                        onSharePdf = { SpielberichtExporter.sharePdf(context, match) },
+                        onShareWhatsApp = { SpielberichtExporter.shareText(context, match) }
+                    )
+                }
             }
         }
     }
@@ -251,7 +326,7 @@ fun MatchDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Spieltag löschen?") },
-            text = { Text("Möchtest du diesen Spieltag und alle eingetragenen Ergebnisse wirklich löschen?") },
+            text = { Text("Möchtest du diesen Eintrag und alle eingetragenen Ergebnisse wirklich löschen?") },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
@@ -269,20 +344,37 @@ fun MatchDetailScreen(
     }
 
     if (showEditDialog && match != null) {
-        de.ennogrensemann.bowlingscore.ui.matches.CreateMatchDialog(
-            rosterPlayers = state.rosterPlayers,
-            knownOpponents = state.knownOpponents,
-            dialogTitle = "Spieltag bearbeiten",
-            initialDateMillis = match.matchDay.dateMillis,
-            initialOpponentTeam = match.matchDay.opponentTeam,
-            initialLane = match.matchDay.lane,
-            initialPlayerNames = state.ownScores.map { it.playerName },
-            onDismiss = { showEditDialog = false },
-            onConfirm = { dateMillis, opponent, lane, players ->
-                showEditDialog = false
-                viewModel.updateMatchDetails(dateMillis, opponent, lane, players)
-            }
-        )
+        if (match.matchDay.isTraining) {
+            de.ennogrensemann.bowlingscore.ui.matches.CreateTrainingDialog(
+                rosterPlayers = state.rosterPlayers,
+                dialogTitle = "Training bearbeiten",
+                initialDateMillis = match.matchDay.dateMillis,
+                initialTitle = match.matchDay.opponentTeam,
+                initialLane = match.matchDay.lane,
+                initialGameCount = match.matchDay.trainingGameCount,
+                initialPlayerNames = state.ownScores.map { it.playerName },
+                onDismiss = { showEditDialog = false },
+                onConfirm = { dateMillis, title, lane, gameCount, players ->
+                    showEditDialog = false
+                    viewModel.updateTrainingDetails(dateMillis, title, lane, gameCount, players)
+                }
+            )
+        } else {
+            de.ennogrensemann.bowlingscore.ui.matches.CreateMatchDialog(
+                rosterPlayers = state.rosterPlayers,
+                knownOpponents = state.knownOpponents,
+                dialogTitle = "Spieltag bearbeiten",
+                initialDateMillis = match.matchDay.dateMillis,
+                initialOpponentTeam = match.matchDay.opponentTeam,
+                initialLane = match.matchDay.lane,
+                initialPlayerNames = state.ownScores.map { it.playerName },
+                onDismiss = { showEditDialog = false },
+                onConfirm = { dateMillis, opponent, lane, players ->
+                    showEditDialog = false
+                    viewModel.updateMatchDetails(dateMillis, opponent, lane, players)
+                }
+            )
+        }
     }
 }
 
@@ -710,4 +802,133 @@ private fun ScoreCell(value: Int?, isDropped: Boolean, modifier: Modifier = Modi
         textDecoration = if (isDropped) TextDecoration.LineThrough else TextDecoration.None,
         color = if (isDropped) Color.Gray else MaterialTheme.colorScheme.onSurface
     )
+}
+
+@Composable
+private fun TrainingRoundEntryContent(
+    roundNumber: Int,
+    scores: List<PlayerScoreEntity>,
+    onScoreChange: (PlayerScoreEntity, Int?) -> Unit
+) {
+    val roundTotal = scores.sumOf { it.getRoundScore(roundNumber) ?: 0 }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            ElevatedCard(
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Spiel $roundNumber",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "$roundTotal Pins",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        items(scores, key = { "train_${roundNumber}_${it.id}" }) { score ->
+            PlayerRoundInputCard(
+                label = score.playerName,
+                value = score.getRoundScore(roundNumber),
+                isDropped = false,
+                onValueChange = { onScoreChange(score, it) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrainingSummaryContent(
+    gameCount: Int,
+    scores: List<PlayerScoreEntity>,
+    onShareWhatsApp: () -> Unit
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            FilledTonalButton(
+                onClick = onShareWhatsApp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Ergebnisse teilen (WhatsApp / Text)")
+            }
+        }
+
+        items(scores, key = { "train_sum_${it.id}" }) { p ->
+            val total = p.totalForGames(gameCount)
+            val played = p.playedCountForGames(gameCount)
+            val avg = if (played > 0) total.toDouble() / played else 0.0
+
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = p.playerName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "$total Pins (Ø ${String.format(Locale.GERMANY, "%.1f", avg)})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        for (r in 1..gameCount) {
+                            val score = p.getRoundScore(r)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "S$r",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = score?.toString() ?: "-",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

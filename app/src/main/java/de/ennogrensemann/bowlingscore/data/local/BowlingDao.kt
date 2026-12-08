@@ -71,6 +71,9 @@ interface BowlingDao {
     @Update
     suspend fun updateScore(score: PlayerScoreEntity)
 
+    @Query("DELETE FROM player_scores WHERE id = :scoreId")
+    suspend fun deleteScoreById(scoreId: Long)
+
     @Query("SELECT * FROM players ORDER BY name ASC")
     fun observeAllPlayers(): Flow<List<PlayerEntity>>
 

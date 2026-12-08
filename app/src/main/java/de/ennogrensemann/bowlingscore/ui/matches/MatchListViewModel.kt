@@ -28,6 +28,10 @@ data class MatchListItemUi(
     val ownTeamName: String,
     val lane: Int,
     val opponentAbsent: Boolean,
+    val isTraining: Boolean,
+    val trainingGameCount: Int,
+    val trainingPlayerCount: Int,
+    val trainingTotalPins: Int,
     val calculation: MatchCalculation
 )
 
@@ -56,11 +60,13 @@ class MatchListViewModel(
         searchQuery,
         selectedSeason
     ) { matches, players, settings, query, season ->
-        val seasons = SeasonUtils.availableSeasons(matches.map { it.matchDay.dateMillis })
-        val bySeason = if (season == "ALLE") {
-            matches
-        } else {
-            matches.filter { SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
+        val seasons = SeasonUtils.availableSeasons(
+            matches.filter { !it.matchDay.isTraining }.map { it.matchDay.dateMillis }
+        )
+        val bySeason = when (season) {
+            "ALLE" -> matches
+            "TRAINING" -> matches.filter { it.matchDay.isTraining }
+            else -> matches.filter { !it.matchDay.isTraining && SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
         }
         val filtered = if (query.isBlank()) {
             bySeason
@@ -72,7 +78,7 @@ class MatchListViewModel(
         }
 
         val items = filtered.map { m -> m.toUiItem() }
-        val opponents = matches.map { it.matchDay.opponentTeam }.distinct().sorted()
+        val opponents = matches.filter { !it.matchDay.isTraining }.map { it.matchDay.opponentTeam }.distinct().sorted()
 
         MatchListUiState(
             matches = items,
@@ -120,6 +126,27 @@ class MatchListViewModel(
         }
     }
 
+    fun createTrainingSession(
+        dateMillis: Long,
+        title: String,
+        lane: Int,
+        gameCount: Int,
+        playerNames: List<String>,
+        onCreated: (Long) -> Unit
+    ) {
+        viewModelScope.launch {
+            val id = repository.createTrainingSession(
+                dateMillis = dateMillis,
+                title = title,
+                lane = lane,
+                gameCount = gameCount,
+                playerNames = playerNames
+            )
+            selectedSeason.value = "TRAINING"
+            onCreated(id)
+        }
+    }
+
     private fun MatchDayWithScores.toUiItem(): MatchListItemUi {
         val own = scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
         val opp = scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
@@ -128,6 +155,10 @@ class MatchListViewModel(
             oppPlayers = opp.map { PlayerRoundInput(it.slotIndex, it.playerName, it.round1, it.round2, it.round3) },
             opponentAbsent = matchDay.opponentAbsent
         )
+        val trainingTotal = if (matchDay.isTraining) {
+            own.sumOf { it.totalForGames(matchDay.trainingGameCount) }
+        } else 0
+
         return MatchListItemUi(
             matchId = matchDay.id,
             dateMillis = matchDay.dateMillis,
@@ -136,6 +167,10 @@ class MatchListViewModel(
             ownTeamName = matchDay.ownTeamName,
             lane = matchDay.lane,
             opponentAbsent = matchDay.opponentAbsent,
+            isTraining = matchDay.isTraining,
+            trainingGameCount = matchDay.trainingGameCount,
+            trainingPlayerCount = own.size,
+            trainingTotalPins = trainingTotal,
             calculation = calc
         )
     }

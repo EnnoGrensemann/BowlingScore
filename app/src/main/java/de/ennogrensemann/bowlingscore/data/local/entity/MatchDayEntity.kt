@@ -11,5 +11,7 @@ data class MatchDayEntity(
     val lane: Int = 1,
     val ownTeamName: String = "Unser Team",
     val leagueClass: String = "",
-    val opponentAbsent: Boolean = false
+    val opponentAbsent: Boolean = false,
+    val isTraining: Boolean = false,
+    val trainingGameCount: Int = 3
 )

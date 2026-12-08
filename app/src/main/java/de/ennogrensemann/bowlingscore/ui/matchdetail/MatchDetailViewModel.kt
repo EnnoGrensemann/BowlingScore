@@ -96,13 +96,28 @@ class MatchDetailViewModel(
         }
     }
 
+    fun updateTrainingDetails(
+        dateMillis: Long,
+        title: String,
+        lane: Int,
+        gameCount: Int,
+        playerNames: List<String>
+    ) {
+        viewModelScope.launch {
+            repository.updateTrainingDetails(
+                matchId = matchId,
+                dateMillis = dateMillis,
+                title = title,
+                lane = lane,
+                gameCount = gameCount,
+                playerNames = playerNames
+            )
+        }
+    }
+
     fun updateRoundScore(score: PlayerScoreEntity, roundNumber: Int, newValue: Int?) {
         val clamped = newValue?.coerceIn(0, 300)
-        val updated = when (roundNumber) {
-            1 -> score.copy(round1 = clamped)
-            2 -> score.copy(round2 = clamped)
-            else -> score.copy(round3 = clamped)
-        }
+        val updated = score.withRoundScore(roundNumber, clamped)
         viewModelScope.launch {
             repository.updateScore(updated)
         }

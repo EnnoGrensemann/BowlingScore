@@ -65,6 +65,8 @@ fun MatchListScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showCreateTrainingDialog by remember { mutableStateOf(false) }
+    var showTypeChooser by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
 
     val dateFormatter = remember { SimpleDateFormat("dd. MMM yyyy", Locale.GERMANY) }
@@ -81,7 +83,7 @@ fun MatchListScreen(
                             text = "BowlingScore",
                             fontWeight = FontWeight.Bold
                         )
-                        val league = if (state.selectedSeason != "ALLE") {
+                        val league = if (state.selectedSeason != "ALLE" && state.selectedSeason != "TRAINING") {
                             state.settings.leagueClassForSeason(state.selectedSeason)
                         } else ""
                         if (league.isNotBlank()) {
@@ -110,12 +112,33 @@ fun MatchListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showCreateDialog = true },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Neuer Spieltag")
+            Box {
+                FloatingActionButton(
+                    onClick = { showTypeChooser = true },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Neu anlegen")
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = showTypeChooser,
+                    onDismissRequest = { showTypeChooser = false }
+                ) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Ligaspiel (Saison)") },
+                        onClick = {
+                            showTypeChooser = false
+                            showCreateDialog = true
+                        }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Training (Freies Spiel)") },
+                        onClick = {
+                            showTypeChooser = false
+                            showCreateTrainingDialog = true
+                        }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -138,6 +161,11 @@ fun MatchListScreen(
                         label = { Text("Saison $season") }
                     )
                 }
+                FilterChip(
+                    selected = state.selectedSeason == "TRAINING",
+                    onClick = { viewModel.onSelectSeason("TRAINING") },
+                    label = { Text("Training") }
+                )
                 FilterChip(
                     selected = state.selectedSeason == "ALLE",
                     onClick = { viewModel.onSelectSeason("ALLE") },
@@ -232,6 +260,24 @@ fun MatchListScreen(
             }
         )
     }
+
+    if (showCreateTrainingDialog) {
+        CreateTrainingDialog(
+            rosterPlayers = state.rosterPlayers,
+            onDismiss = { showCreateTrainingDialog = false },
+            onConfirm = { dateMillis, title, lane, gameCount, players ->
+                showCreateTrainingDialog = false
+                viewModel.createTrainingSession(
+                    dateMillis = dateMillis,
+                    title = title,
+                    lane = lane,
+                    gameCount = gameCount,
+                    playerNames = players,
+                    onCreated = onMatchClick
+                )
+            }
+        )
+    }
 }
 
 @Composable
@@ -244,12 +290,14 @@ private fun MatchDayCard(
     val isLoss = calc.isMatchEvaluated && calc.ownTotalPoints < calc.oppTotalPoints
 
     val badgeContainer = when {
+        item.isTraining -> MaterialTheme.colorScheme.secondaryContainer
         !calc.isMatchEvaluated -> MaterialTheme.colorScheme.surfaceVariant
         isWin -> MaterialTheme.colorScheme.primaryContainer
         isLoss -> MaterialTheme.colorScheme.errorContainer
         else -> MaterialTheme.colorScheme.tertiaryContainer
     }
     val badgeContent = when {
+        item.isTraining -> MaterialTheme.colorScheme.onSecondaryContainer
         !calc.isMatchEvaluated -> MaterialTheme.colorScheme.onSurfaceVariant
         isWin -> MaterialTheme.colorScheme.onPrimaryContainer
         isLoss -> MaterialTheme.colorScheme.onErrorContainer
@@ -274,14 +322,18 @@ private fun MatchDayCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(
+                        if (item.isTraining) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.primaryContainer
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "B${item.lane}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = if (item.isTraining) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
 
@@ -296,6 +348,7 @@ private fun MatchDayCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = when {
+                        item.isTraining -> "${item.trainingPlayerCount} Spieler • ${item.trainingGameCount} Spiele • ${item.trainingTotalPins} Pins"
                         item.opponentAbsent -> "Gegner nicht angetreten • ${calc.ownTotalPins} Pins"
                         calc.isMatchEvaluated -> "Pins: ${calc.ownTotalPins} : ${calc.oppTotalPins}"
                         else -> "Noch keine Ergebnisse"
@@ -310,7 +363,7 @@ private fun MatchDayCard(
                 shape = MaterialTheme.shapes.medium
             ) {
                 Text(
-                    text = "${calc.ownTotalPoints} : ${calc.oppTotalPoints}",
+                    text = if (item.isTraining) "Training" else "${calc.ownTotalPoints} : ${calc.oppTotalPoints}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = badgeContent,

@@ -57,11 +57,12 @@ class StatsViewModel(repository: BowlingRepository) : ViewModel() {
         repository.observeAllMatches(),
         selectedSeason
     ) { allMatches, season ->
-        val seasons = SeasonUtils.availableSeasons(allMatches.map { it.matchDay.dateMillis })
+        val leagueMatches = allMatches.filter { !it.matchDay.isTraining }
+        val seasons = SeasonUtils.availableSeasons(leagueMatches.map { it.matchDay.dateMillis })
         val matches = if (season == "ALLE") {
-            allMatches
+            leagueMatches
         } else {
-            allMatches.filter { SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
+            leagueMatches.filter { SeasonUtils.seasonKeyForDate(it.matchDay.dateMillis) == season }
         }
 
         if (matches.isEmpty()) {

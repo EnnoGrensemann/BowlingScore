@@ -37,6 +37,19 @@ object SpielberichtExporter {
     fun formatWhatsAppSummary(match: MatchDayWithScores): String {
         val (own, _, calc) = calculateForMatch(match)
         val dateStr = dateFormatter.format(Date(match.matchDay.dateMillis))
+        if (match.matchDay.isTraining) {
+            val games = match.matchDay.trainingGameCount
+            return buildString {
+                appendLine("*Bowling Training* ($dateStr)")
+                appendLine("${match.matchDay.opponentTeam} • Bahn ${match.matchDay.lane} • $games Spiele")
+                appendLine()
+                own.forEach { p ->
+                    val roundsText = (1..games).joinToString(" / ") { r -> p.getRoundScore(r)?.toString() ?: "-" }
+                    val sum = p.totalForGames(games)
+                    appendLine("• ${p.playerName}: $roundsText = *$sum*")
+                }
+            }.trim()
+        }
         return buildString {
             appendLine("*Spielbericht Bowling* ($dateStr)")
             if (match.matchDay.leagueClass.isNotBlank()) {

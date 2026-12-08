@@ -16,7 +16,7 @@ import de.ennogrensemann.bowlingscore.data.local.entity.PlayerScoreEntity
         MatchDayEntity::class,
         PlayerScoreEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class BowlingDatabase : RoomDatabase() {
@@ -32,13 +32,21 @@ abstract class BowlingDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_days ADD COLUMN isTraining INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE match_days ADD COLUMN trainingGameCount INTEGER NOT NULL DEFAULT 3")
+                db.execSQL("ALTER TABLE player_scores ADD COLUMN extraRoundsJson TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): BowlingDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     BowlingDatabase::class.java,
                     "bowling_score.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
         }
     }

@@ -63,10 +63,45 @@ class BowlingRepository(private val dao: BowlingDao) {
         return matchId
     }
 
+    suspend fun createTrainingSession(
+        dateMillis: Long,
+        title: String,
+        lane: Int,
+        gameCount: Int,
+        playerNames: List<String>
+    ): Long {
+        val clampedGames = gameCount.coerceIn(1, 10)
+        val cleanNames = playerNames.map { it.trim() }.filter { it.isNotEmpty() }.take(6)
+        val finalNames = cleanNames.ifEmpty { listOf("Spieler 1") }
+
+        val matchId = dao.insertMatchDay(
+            MatchDayEntity(
+                dateMillis = dateMillis,
+                opponentTeam = title.trim().ifEmpty { "Training" },
+                lane = lane,
+                ownTeamName = "Training",
+                leagueClass = "",
+                isTraining = true,
+                trainingGameCount = clampedGames
+            )
+        )
+
+        val scores = finalNames.mapIndexed { idx, name ->
+            PlayerScoreEntity(
+                matchDayId = matchId,
+                isOpponent = false,
+                slotIndex = idx + 1,
+                playerName = name
+            )
+        }
+        dao.insertScores(scores)
+        return matchId
+    }
+
     suspend fun updateMatchDay(matchDay: MatchDayEntity) = dao.updateMatchDay(matchDay)
 
     suspend fun syncTeamAndLeagueToExistingMatches(settings: de.ennogrensemann.bowlingscore.data.preferences.TeamSettings) {
-        val all = dao.getAllMatchDays()
+        val all = dao.getAllMatchDays().filter { !it.isTraining }
         if (all.isEmpty()) return
         val updated = all.map { m ->
             val seasonKey = de.ennogrensemann.bowlingscore.domain.SeasonUtils.seasonKeyForDate(m.dateMillis)
@@ -76,6 +111,53 @@ class BowlingRepository(private val dao: BowlingDao) {
             )
         }
         dao.updateMatchDays(updated)
+    }
+
+    suspend fun updateTrainingDetails(
+        matchId: Long,
+        dateMillis: Long,
+        title: String,
+        lane: Int,
+        gameCount: Int,
+        playerNames: List<String>
+    ) {
+        val existing = dao.getMatchWithScores(matchId) ?: return
+        val clampedGames = gameCount.coerceIn(1, 10)
+        dao.updateMatchDay(
+            existing.matchDay.copy(
+                dateMillis = dateMillis,
+                opponentTeam = title.trim().ifEmpty { "Training" },
+                lane = lane,
+                trainingGameCount = clampedGames
+            )
+        )
+        val cleanNames = playerNames.map { it.trim() }.filter { it.isNotEmpty() }.take(6)
+            .ifEmpty { listOf("Spieler 1") }
+        val existingOwn = existing.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
+
+        cleanNames.forEachIndexed { idx, name ->
+            val slot = idx + 1
+            val current = existingOwn.find { it.slotIndex == slot }
+            if (current != null) {
+                if (current.playerName != name) {
+                    dao.updateScore(current.copy(playerName = name))
+                }
+            } else {
+                dao.insertScores(
+                    listOf(
+                        PlayerScoreEntity(
+                            matchDayId = matchId,
+                            isOpponent = false,
+                            slotIndex = slot,
+                            playerName = name
+                        )
+                    )
+                )
+            }
+        }
+        existingOwn.filter { it.slotIndex > cleanNames.size }.forEach { extra ->
+            dao.deleteScoreById(extra.id)
+        }
     }
 
     suspend fun updateMatchDetails(
@@ -231,7 +313,7 @@ class BowlingRepository(private val dao: BowlingDao) {
 
         return buildString {
             appendLine(header.joinToString(","))
-            matches.forEach { m ->
+            matches.filter { !it.matchDay.isTraining }.forEach { m ->
                 val own = m.scores.filter { !it.isOpponent }.sortedBy { it.slotIndex }
                 val opp = m.scores.filter { it.isOpponent }.sortedBy { it.slotIndex }
                 val calc = de.ennogrensemann.bowlingscore.domain.BowlingCalculator.calculateMatch(
@@ -329,6 +411,8 @@ class BowlingRepository(private val dao: BowlingDao) {
                 put("ownTeamName", m.matchDay.ownTeamName)
                 put("leagueClass", m.matchDay.leagueClass)
                 put("opponentAbsent", m.matchDay.opponentAbsent)
+                put("isTraining", m.matchDay.isTraining)
+                put("trainingGameCount", m.matchDay.trainingGameCount)
             }
             val scoresArr = org.json.JSONArray()
             m.scores.forEach { s ->
@@ -340,6 +424,7 @@ class BowlingRepository(private val dao: BowlingDao) {
                     if (s.round1 != null) put("round1", s.round1)
                     if (s.round2 != null) put("round2", s.round2)
                     if (s.round3 != null) put("round3", s.round3)
+                    if (s.extraRoundsJson.isNotBlank()) put("extraRoundsJson", s.extraRoundsJson)
                 })
             }
             mObj.put("scores", scoresArr)
@@ -397,7 +482,9 @@ class BowlingRepository(private val dao: BowlingDao) {
                     lane = mObj.optInt("lane", 1),
                     ownTeamName = mObj.optString("ownTeamName", "Unser Team"),
                     leagueClass = mObj.optString("leagueClass", ""),
-                    opponentAbsent = mObj.optBoolean("opponentAbsent", false)
+                    opponentAbsent = mObj.optBoolean("opponentAbsent", false),
+                    isTraining = mObj.optBoolean("isTraining", false),
+                    trainingGameCount = mObj.optInt("trainingGameCount", 3).coerceIn(1, 10)
                 )
                 val scoresArr = mObj.optJSONArray("scores")
                 val scores = if (scoresArr != null) {
@@ -411,7 +498,8 @@ class BowlingRepository(private val dao: BowlingDao) {
                             isSecondTeamSub = sObj.optBoolean("isSecondTeamSub", false),
                             round1 = if (sObj.has("round1")) sObj.optInt("round1") else null,
                             round2 = if (sObj.has("round2")) sObj.optInt("round2") else null,
-                            round3 = if (sObj.has("round3")) sObj.optInt("round3") else null
+                            round3 = if (sObj.has("round3")) sObj.optInt("round3") else null,
+                            extraRoundsJson = sObj.optString("extraRoundsJson", "")
                         )
                     }
                 } else {
